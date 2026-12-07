@@ -9,7 +9,7 @@ export function authUrl(env, redirectUri, state) {
     response_type: 'code',
     scope: SCOPES.join(' '),
     access_type: 'offline',
-    prompt: 'consent',
+    prompt: 'select_account consent',
     include_granted_scopes: 'true',
     state,
   });

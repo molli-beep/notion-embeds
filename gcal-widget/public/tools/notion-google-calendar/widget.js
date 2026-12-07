@@ -7,7 +7,7 @@
   var REFRESH_MS = 5 * 60 * 1000;
 
   // ---------- look ----------
-  var acc = C.ACCENTS[cfg.accent];
+  var acc = C.accentFor(cfg);
   var rs = document.documentElement.style;
   rs.setProperty('--acc', acc.solid);
   rs.setProperty('--acc-text', acc.text);
@@ -65,7 +65,7 @@
   var today = keyOf(new Date());
   var state = { view: cfg.view, cursor: today, events: [], errors: [], loading: true, syncedAt: 0, fetchedRange: null };
   var sources = [];
-  cfg.google.forEach(function (g) { sources.push({ kind: 'google', id: g.id, name: g.name, color: g.color }); });
+  cfg.google.forEach(function (g) { if (cfg.gs[g.a]) sources.push({ kind: 'google', id: g.id, name: g.name, color: g.color, a: g.a }); });
   cfg.ics.forEach(function (c) { sources.push({ kind: 'ics', url: c.url, name: c.name, color: c.color }); });
 
   function viewRange() {
@@ -140,7 +140,7 @@
     var jobs = sources.map(function (s) {
       var q = new URLSearchParams({ k: cfg.k, start: startIso, end: endIso });
       var u;
-      if (s.kind === 'google') { q.set('g', cfg.g); q.set('cal', s.id); u = 'api/google/events?' + q; }
+      if (s.kind === 'google') { q.set('g', cfg.gs[s.a]); q.set('cal', s.id); u = 'api/google/events?' + q; }
       else { q.set('url', s.url); u = 'api/ics?' + q; }
       return fetchJson(u).then(function (j) {
         return (j.events || []).map(function (e) { return Object.assign(e, { color: s.color, cal: s.name }); });

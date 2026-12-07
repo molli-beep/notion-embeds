@@ -8,15 +8,24 @@
   var urlParams = new URLSearchParams(location.search);
   var token = urlParams.get('k') || localStorage.getItem(TOKEN_KEY) || '';
   var googleOn = false;
-  var googleCals = null; // calendars on the connected Google account
+  var googleCals = []; // per connected Google account: its calendars, or null while loading
   var cfg;
 
+  // Older saves held one Google account (g, gEmail). Now: gs[] grants, gEmails[], and each calendar's account (a).
+  function migrate(c) {
+    if (!Array.isArray(c.gs)) c.gs = [];
+    if (c.g && !c.gs.length) c.gs = [c.g];
+    if (!Array.isArray(c.gEmails)) c.gEmails = c.gEmail ? [c.gEmail] : [];
+    delete c.g; delete c.gEmail;
+    c.google = (c.google || []).filter(function (x) { x.a = x.a || 0; return x.a < c.gs.length; });
+    return c;
+  }
   function loadCfg() {
     // A link opened from an existing widget (?v=…) wins, so buyers can edit what they already embedded.
-    if (urlParams.has('v')) return C.fromParams(urlParams);
+    if (urlParams.has('v')) return migrate(C.fromParams(urlParams));
     try {
       var saved = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
-      if (saved) return Object.assign(C.fromParams(new URLSearchParams()), saved);
+      if (saved) return migrate(Object.assign(C.fromParams(new URLSearchParams()), saved));
     } catch (e) { /* start fresh */ }
     var c = C.fromParams(new URLSearchParams());
     var mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -24,18 +33,21 @@
     return c;
   }
   function saveCfg() {
-    var copy = Object.assign({}, cfg); delete copy.k; delete copy.demo;
+    var copy = Object.assign({}, cfg); delete copy.k; delete copy.demo; delete copy.g; delete copy.gEmail;
     localStorage.setItem(CFG_KEY, JSON.stringify(copy));
   }
 
-  function disconnectGoogle(e) {
-    var btn = e && e.target; if (btn) { btn.disabled = true; btn.textContent = 'Disconnecting…'; }
-    api('api/google/disconnect?' + new URLSearchParams({ k: token }), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ g: cfg.g }) })
-      .then(function () {
-        cfg.g = ''; cfg.gEmail = ''; cfg.google = []; googleCals = null; changed(); renderGoogle();
-      }, function (err) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Disconnect'; }
-        $('google-box').appendChild(el('p', { class: 'help small', role: 'alert' }, [err.message]));
+  function dropAccount(i) {
+    cfg.gs.splice(i, 1); cfg.gEmails.splice(i, 1); googleCals.splice(i, 1);
+    cfg.google = cfg.google.filter(function (x) { return x.a !== i; });
+    cfg.google.forEach(function (x) { if (x.a > i) x.a -= 1; });
+  }
+  function disconnectGoogle(i, btn) {
+    btn.disabled = true; btn.textContent = 'Disconnecting…';
+    api('api/google/disconnect?' + new URLSearchParams({ k: token }), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ g: cfg.gs[i] }) })
+      .then(function () { dropAccount(i); changed(); renderGoogle(); }, function (err) {
+        btn.disabled = false; btn.textContent = 'Disconnect';
+        $('google-box').appendChild(el('p', { class: 'err', role: 'alert' }, [err.message]));
       });
   }
 
@@ -67,7 +79,7 @@
   var SHOP = 'https://shop.virtuallymolli.com';
   function showGate(s) {
     s = s || {};
-    $('gate').hidden = false; $('app').hidden = true; $('steps').hidden = true;
+    $('gate').hidden = false; $('app').hidden = true;
     var useShop = s.available && !s.error;
     $('gate-shop').hidden = !useShop;
     $('gate-code').hidden = useShop && !s.code;
@@ -100,12 +112,49 @@
       .catch(function (err) { $('gate-err').textContent = err.message; });
   });
 
+  // ---------- back link ----------
+  // Goes back to wherever they came from; the library when there's nowhere sensible to go back to.
+  (function () {
+    var ref = document.referrer, back = $('back');
+    if (!ref || history.length < 2 || /\/(login|auth)\b/.test(ref) || ref.indexOf(location.pathname) >= 0) return;
+    back.textContent = '← Back';
+    back.addEventListener('click', function (e) { e.preventDefault(); history.back(); });
+  })();
+
+  // ---------- help pop-up ----------
+  var howto = $('howto');
+  $('howto-open').addEventListener('click', function () { if (howto.showModal) howto.showModal(); else howto.setAttribute('open', ''); });
+  $('howto-close').addEventListener('click', function () { howto.close ? howto.close() : howto.removeAttribute('open'); });
+  howto.addEventListener('click', function (e) { if (e.target === howto) howto.close(); });
+
+  var tabs = [].slice.call(howto.querySelectorAll('[role=tab]'));
+  function showTab(t) {
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
+      $(x.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { showTab(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      var n = tabs[(i + d + tabs.length) % tabs.length]; showTab(n); n.focus(); e.preventDefault();
+    });
+  });
+
+  var stepsBox = $('steps');
+  function openSteps() { if (stepsBox.showModal) { if (!stepsBox.open) stepsBox.showModal(); } else stepsBox.setAttribute('open', ''); }
+  $('steps-open').addEventListener('click', openSteps);
+  $('steps-close').addEventListener('click', function () { stepsBox.close ? stepsBox.close() : stepsBox.removeAttribute('open'); });
+  stepsBox.addEventListener('click', function (e) { if (e.target === stepsBox) stepsBox.close(); });
+
   // ---------- calendars ----------
   function nextColor() {
     var used = cfg.google.map(function (g) { return g.color; }).concat(cfg.ics.map(function (c) { return c.color; }));
     return C.CAL_COLORS.filter(function (c) { return used.indexOf(c) < 0; })[0] || C.CAL_COLORS[used.length % C.CAL_COLORS.length];
   }
-  function cycle(color) { var i = C.CAL_COLORS.indexOf(color); return C.CAL_COLORS[(i + 1) % C.CAL_COLORS.length]; }
 
   function renderGoogle() {
     var box = $('google-box');
@@ -114,52 +163,66 @@
       box.appendChild(el('p', { class: 'help' }, ['Google sign-in isn\'t switched on for this widget yet. Add calendars with a public or secret iCal link below.']));
       return;
     }
-    if (!cfg.g) {
-      box.appendChild(el('button', { class: 'btn google', type: 'button', onclick: connectGoogle }, ['Connect Google Calendar']));
-      box.appendChild(el('p', { class: 'help small' }, ['Read-only. The widget can see your events but can never change them.']));
-      return;
-    }
-    box.appendChild(el('div', { class: 'gstatus' }, [
-      el('span', { class: 'ok', 'aria-hidden': 'true' }),
-      el('span', null, ['Google connected' + (cfg.gEmail ? ' · ' + cfg.gEmail : '')]),
-      el('button', { type: 'button', onclick: disconnectGoogle }, ['Disconnect'])
-    ]));
-    box.appendChild(el('p', { class: 'help small' }, ['Disconnecting turns off Google events in every embed made with this connection.']));
-    var list = el('ul', { class: 'cal-list' });
-    if (!googleCals) list.appendChild(el('li', { class: 'help' }, ['Loading your calendars…']));
-    (googleCals || []).forEach(function (gc) {
-      var sel = cfg.google.filter(function (x) { return x.id === gc.id; })[0];
-      var id = 'gc-' + btoa(unescape(encodeURIComponent(gc.id))).replace(/[^a-z0-9]/gi, '');
-      list.appendChild(el('li', { class: 'cal' }, [
-        el('input', { type: 'checkbox', id: id, checked: !!sel, onchange: function (e) {
-          if (e.target.checked) cfg.google.push({ id: gc.id, name: gc.name, color: nextColor() });
-          else cfg.google = cfg.google.filter(function (x) { return x.id !== gc.id; });
-          changed(); renderGoogle();
-        } }),
-        el('label', { class: 'name', for: id }, [gc.name + (gc.primary ? ' (main)' : '')]),
-        sel ? el('button', { class: 'color', type: 'button', style: 'background:' + sel.color, title: 'Change color', 'aria-label': 'Change color for ' + gc.name, onclick: function () { sel.color = cycle(sel.color); changed(); renderGoogle(); } }) : null
+    cfg.gs.forEach(function (g, i) {
+      var cals = googleCals[i];
+      var acct = el('div', { class: 'gacct' });
+      var dis = el('button', { type: 'button' }, ['Disconnect']);
+      dis.addEventListener('click', function () { disconnectGoogle(i, dis); });
+      acct.appendChild(el('div', { class: 'gstatus' }, [
+        el('span', { class: 'ok', 'aria-hidden': 'true' }),
+        el('span', null, [cfg.gEmails[i] || 'Google account ' + (i + 1)]),
+        dis
       ]));
+      var list = el('ul', { class: 'cal-list' });
+      if (!cals) list.appendChild(el('li', { class: 'help' }, ['Loading your calendars…']));
+      (cals || []).forEach(function (gc) {
+        var sel = cfg.google.filter(function (x) { return x.a === i && x.id === gc.id; })[0];
+        var id = 'gc-' + i + '-' + btoa(unescape(encodeURIComponent(gc.id))).replace(/[^a-z0-9]/gi, '');
+        list.appendChild(el('li', { class: 'cal' }, [
+          el('input', { type: 'checkbox', id: id, checked: !!sel, onchange: function (e) {
+            if (e.target.checked) cfg.google.push({ id: gc.id, name: gc.name, color: nextColor(), a: i });
+            else cfg.google = cfg.google.filter(function (x) { return !(x.a === i && x.id === gc.id); });
+            changed(); renderGoogle();
+          } }),
+          el('label', { class: 'name', for: id }, [gc.name + (gc.primary ? ' (main)' : '')]),
+          sel ? el('input', { type: 'color', class: 'color', value: sel.color, title: 'Change color', 'aria-label': 'Change color for ' + gc.name, onchange: function (e) { sel.color = e.target.value; changed(); renderGoogle(); } }) : null
+        ]));
+      });
+      acct.appendChild(list);
+      box.appendChild(acct);
     });
-    box.appendChild(list);
+    box.appendChild(el('button', { class: cfg.gs.length ? 'key key--sm gadd' : 'key key--butter gadd', type: 'button', onclick: connectGoogle },
+      [cfg.gs.length ? 'Add another Google account' : 'Connect Google Calendar']));
+    box.appendChild(el('p', { class: 'help small' }, [cfg.gs.length
+      ? 'Disconnecting an account turns off its events in every embed made with it.'
+      : 'Read-only. The widget can see your events but can never change them.']));
   }
 
-  function loadGoogleCals() {
-    if (!googleOn || !cfg.g) return renderGoogle();
+  function loadGoogleCals(i, pickMain) {
+    googleCals[i] = null;
     renderGoogle();
-    api('api/google/calendars?' + new URLSearchParams({ k: token, g: cfg.g })).then(function (j) {
-      googleCals = j.calendars;
-      if (j.email) cfg.gEmail = j.email;
-      if (!cfg.google.length) {
-        var p = googleCals.filter(function (c) { return c.primary; })[0];
-        if (p) cfg.google.push({ id: p.id, name: p.name, color: nextColor() });
+    var g = cfg.gs[i];
+    api('api/google/calendars?' + new URLSearchParams({ k: token, g: g })).then(function (j) {
+      var at = cfg.gs.indexOf(g);
+      if (at < 0) return;
+      googleCals[at] = j.calendars;
+      if (j.email) cfg.gEmails[at] = j.email;
+      if (pickMain) {
+        var p = j.calendars.filter(function (c) { return c.primary; })[0];
+        if (p && !cfg.google.some(function (x) { return x.a === at && x.id === p.id; })) cfg.google.push({ id: p.id, name: p.name, color: nextColor(), a: at });
       }
       changed(); renderGoogle();
     }).catch(function (err) {
-      googleCals = [];
-      cfg.g = ''; cfg.google = [];
+      var at = cfg.gs.indexOf(g);
+      if (at >= 0) dropAccount(at);
       changed(); renderGoogle();
       $('google-box').appendChild(el('p', { class: 'err' }, [err.message]));
     });
+  }
+  function loadAllGoogle() {
+    if (!googleOn) return renderGoogle();
+    if (!cfg.gs.length) return renderGoogle();
+    cfg.gs.forEach(function (_, i) { loadGoogleCals(i, false); });
   }
 
   function connectGoogle() {
@@ -170,8 +233,15 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'gcal-widget-auth') return;
     if (e.data.error) { renderGoogle(); $('google-box').appendChild(el('p', { class: 'err' }, ["Google sign-in didn't finish. Try again, and tick the box that lets the widget see your calendar."])); return; }
-    cfg.g = e.data.grant; cfg.gEmail = e.data.email || ''; cfg.google = []; googleCals = null;
-    loadGoogleCals();
+    var email = e.data.email || '';
+    var same = email ? cfg.gEmails.indexOf(email) : -1;
+    if (same >= 0) {
+      // Signed in to an account that's already here: swap in the fresh connection, keep its calendars.
+      cfg.gs[same] = e.data.grant;
+      return loadGoogleCals(same, false);
+    }
+    cfg.gs.push(e.data.grant); cfg.gEmails.push(email);
+    loadGoogleCals(cfg.gs.length - 1, true);
   });
 
   function renderIcs() {
@@ -179,7 +249,7 @@
     ul.innerHTML = '';
     cfg.ics.forEach(function (c, i) {
       ul.appendChild(el('li', { class: 'cal' }, [
-        el('button', { class: 'color', type: 'button', style: 'background:' + c.color, title: 'Change color', 'aria-label': 'Change color for ' + c.name, onclick: function () { c.color = cycle(c.color); changed(); renderIcs(); } }),
+        el('input', { type: 'color', class: 'color', value: c.color, title: 'Change color', 'aria-label': 'Change color for ' + c.name, onchange: function (e) { c.color = e.target.value; changed(); renderIcs(); } }),
         el('span', { class: 'name' }, [c.name]),
         el('button', { class: 'rm', type: 'button', onclick: function () { cfg.ics.splice(i, 1); changed(); renderIcs(); } }, ['Remove'])
       ]));
@@ -215,6 +285,12 @@
   }
   function renderLook() {
     pills('accents', Object.keys(C.ACCENTS).map(function (k) { return { v: k, label: C.ACCENTS[k].name, sw: C.ACCENTS[k].solid }; }), 'accent');
+    var pick = el('input', { type: 'color', class: 'pick', value: C.hex(cfg.ac, '#9b5b5c'), 'aria-label': 'Pick any accent color' });
+    pick.addEventListener('input', function () { cfg.ac = pick.value; cfg.accent = 'custom'; changed(); syncCustom(); });
+    var custom = el('label', { class: 'pill pill--pick', 'aria-pressed': String(cfg.accent === 'custom') }, [pick, 'Custom']);
+    custom.addEventListener('click', function () { if (cfg.accent !== 'custom') { cfg.accent = 'custom'; changed(); syncCustom(); } });
+    function syncCustom() { $('accents').querySelectorAll('.pill').forEach(function (p) { p.setAttribute('aria-pressed', String(p === custom ? cfg.accent === 'custom' : false)); }); }
+    $('accents').appendChild(custom);
     pills('views', C.VIEWS, 'view');
     pills('bgs', [{ v: 'solid', label: 'Solid' }, { v: 'frosted', label: 'Frosted' }, { v: 'transparent', label: 'Transparent' }], 'bg');
     pills('themes', [{ v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }, { v: 'auto', label: 'Match device' }], 'theme');
@@ -225,6 +301,45 @@
   C.ZONES.forEach(function (z) { tzSel.appendChild(el('option', { value: z.v }, [z.label])); });
   tzSel.addEventListener('change', function () { cfg.tz = tzSel.value; changed(); });
 
+  // Time zone picker: a styled list in place of the browser's own drop-down.
+  var tzBtn = $('tz-btn'), tzList = $('tz-list'), tzActive = 0;
+  C.ZONES.forEach(function (z, i) {
+    var li = el('li', { role: 'option', id: 'tz-opt-' + i, 'data-v': z.v }, [z.label]);
+    li.addEventListener('click', function () { pickTz(i); });
+    li.addEventListener('mousemove', function () { markTz(i); });
+    tzList.appendChild(li);
+  });
+  function tzIndex() { for (var i = 0; i < C.ZONES.length; i++) if (C.ZONES[i].v === tzSel.value) return i; return 0; }
+  function syncTz() {
+    var i = tzIndex();
+    tzBtn.textContent = C.ZONES[i] ? C.ZONES[i].label : tzSel.value;
+    [].forEach.call(tzList.children, function (li, n) { li.setAttribute('aria-selected', String(n === i)); });
+  }
+  function markTz(i) {
+    tzActive = i;
+    [].forEach.call(tzList.children, function (li, n) { li.classList.toggle('on', n === i); });
+    tzList.setAttribute('aria-activedescendant', 'tz-opt-' + i);
+    var li = tzList.children[i];
+    if (li && (li.offsetTop < tzList.scrollTop || li.offsetTop + li.offsetHeight > tzList.scrollTop + tzList.clientHeight)) li.scrollIntoView({ block: 'nearest' });
+  }
+  function openTz() { tzList.hidden = false; tzBtn.setAttribute('aria-expanded', 'true'); markTz(tzIndex()); tzList.focus(); }
+  function closeTz(refocus) { tzList.hidden = true; tzBtn.setAttribute('aria-expanded', 'false'); if (refocus) tzBtn.focus(); }
+  function pickTz(i) { tzSel.value = C.ZONES[i].v; cfg.tz = tzSel.value; changed(); syncTz(); closeTz(true); }
+  tzBtn.addEventListener('click', function () { tzList.hidden ? openTz() : closeTz(); });
+  tzBtn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openTz(); } });
+  tzList.addEventListener('keydown', function (e) {
+    var n = C.ZONES.length;
+    if (e.key === 'ArrowDown') markTz(Math.min(tzActive + 1, n - 1));
+    else if (e.key === 'ArrowUp') markTz(Math.max(tzActive - 1, 0));
+    else if (e.key === 'Home') markTz(0);
+    else if (e.key === 'End') markTz(n - 1);
+    else if (e.key === 'Enter' || e.key === ' ') pickTz(tzActive);
+    else if (e.key === 'Escape' || e.key === 'Tab') { closeTz(e.key === 'Escape'); if (e.key === 'Tab') return; }
+    else return;
+    e.preventDefault();
+  });
+  document.addEventListener('click', function (e) { if (!tzList.hidden && !e.target.closest('.dd')) closeTz(); });
+
   // ---------- output ----------
   var t;
   function changed() {
@@ -234,22 +349,22 @@
   }
   function refreshOutput() {
     var full = Object.assign({}, cfg, { k: token });
-    var hasCals = cfg.ics.length || (cfg.g && cfg.google.length);
+    var hasCals = cfg.ics.length || cfg.google.some(function (x) { return !!cfg.gs[x.a]; });
     var embed = location.origin + location.pathname.replace(/[^/]*$/, '') + 'w?' + C.toParams(full);
     $('embed').value = hasCals ? embed : '';
     $('embed').placeholder = 'Add a calendar to get your link';
     $('copy').disabled = !hasCals;
     var src = 'w?' + C.toParams(full, { demo: !hasCals });
     if ($('preview').getAttribute('src') !== src) $('preview').setAttribute('src', src);
-    $('preview-note').textContent = hasCals ? 'This is your real calendar. Click around, it works like the embed will.' : 'Sample events for now. Add a calendar to see yours.';
     var stage = $('stage');
     stage.classList.toggle('dark', cfg.theme === 'dark');
     stage.classList.toggle('blush', cfg.bg === 'frosted' && cfg.theme !== 'dark');
     tzSel.value = cfg.tz;
+    syncTz();
   }
   $('copy').addEventListener('click', function () {
     var v = $('embed').value;
-    var done = function () { $('copy').textContent = 'Copied'; setTimeout(function () { $('copy').textContent = 'Copy link'; }, 1600); };
+    var done = function () { openSteps(); $('copy').textContent = 'Copied'; setTimeout(function () { $('copy').textContent = 'Copy link'; }, 1600); };
     if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, function () { $('embed').select(); document.execCommand('copy'); done(); });
     else { $('embed').select(); document.execCommand('copy'); done(); }
   });
@@ -267,9 +382,9 @@
   // ---------- start ----------
   function start() {
     cfg = loadCfg();
-    $('gate').hidden = true; $('app').hidden = false; $('steps').hidden = false;
+    $('gate').hidden = true; $('app').hidden = false;
     renderLook(); renderIcs(); sealOldLinks();
-    api('api/config').then(function (j) { googleOn = !!j.google; loadGoogleCals(); }, function () { renderGoogle(); });
+    api('api/config').then(function (j) { googleOn = !!j.google; loadAllGoogle(); }, function () { renderGoogle(); });
     refreshOutput();
     if (urlParams.has('k')) history.replaceState(null, '', location.pathname);
   }

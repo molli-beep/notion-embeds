@@ -34,14 +34,34 @@
 
   var DEFAULTS = { view: 'next', accent: 'mauve', bg: 'solid', font: 'sans', tf: '12h', tz: 'America/New_York', theme: 'light' };
 
+  var HEX = /^#[0-9a-f]{6}$/i;
+  function hex(v, fallback) { return HEX.test(v || '') ? v.toLowerCase() : fallback; }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function mix(h, to, t) { var a = rgb(h); return '#' + a.map(function (x, i) { var v = Math.round(x + (to[i] - x) * t); return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  function lum(h) { var a = rgb(h).map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+  // A custom accent: any color, with the lighter and darker shades worked out from it.
+  function accentFor(c) {
+    if (c.accent !== 'custom') return ACCENTS[c.accent] || ACCENTS.mauve;
+    var h = hex(c.ac, '#9b5b5c'), L = lum(h), a = rgb(h);
+    return {
+      name: 'Custom',
+      solid: L > 0.45 ? mix(h, [0, 0, 0], 0.35) : h,
+      text: mix(h, [0, 0, 0], L > 0.3 ? 0.55 : 0.2),
+      wash: mix(h, [255, 255, 255], 0.88),
+      line: mix(h, [255, 255, 255], 0.5),
+      darkWash: 'rgba(' + a.join(',') + ',0.24)'
+    };
+  }
+
   function pick(val, allowed, fallback) { return allowed.indexOf(val) >= 0 ? val : fallback; }
 
   function fromParams(params) {
     var c = {
       k: params.get('k') || '',
-      g: params.get('g') || '',
+      gs: params.getAll('g').filter(Boolean),
       view: pick(params.get('v'), ['next', 'week', '2week', 'month'], DEFAULTS.view),
-      accent: pick(params.get('a'), Object.keys(ACCENTS), DEFAULTS.accent),
+      accent: pick(params.get('a'), Object.keys(ACCENTS).concat('custom'), DEFAULTS.accent),
+      ac: hex(params.get('ac'), '#9b5b5c'),
       bg: pick(params.get('bg'), ['solid', 'frosted', 'transparent'], DEFAULTS.bg),
       font: pick(params.get('f'), ['sans', 'serif'], DEFAULTS.font),
       tf: pick(params.get('tf'), ['12h', '24h'], DEFAULTS.tf),
@@ -54,10 +74,15 @@
     if (c.tz !== 'auto') {
       try { new Intl.DateTimeFormat('en-US', { timeZone: c.tz }); } catch (e) { c.tz = DEFAULTS.tz; }
     }
-    var gc = params.getAll('gc'), gn = params.getAll('gn'), gcol = params.getAll('gcol');
-    gc.forEach(function (id, i) { c.google.push({ id: id, name: gn[i] || 'Calendar', color: gcol[i] || CAL_COLORS[i % CAL_COLORS.length] }); });
+    // Google: one or more connected accounts (g), each calendar says which one it belongs to (ga, default 0).
+    var gc = params.getAll('gc'), gn = params.getAll('gn'), gcol = params.getAll('gcol'), ga = params.getAll('ga');
+    gc.forEach(function (id, i) {
+      var a = parseInt(ga[i], 10);
+      if (!(a >= 0 && a < c.gs.length)) a = 0;
+      c.google.push({ id: id, name: gn[i] || 'Calendar', color: hex(gcol[i], CAL_COLORS[i % CAL_COLORS.length]), a: a });
+    });
     var ic = params.getAll('ic'), inn = params.getAll('in'), icol = params.getAll('icol');
-    ic.forEach(function (u, i) { c.ics.push({ url: u, name: inn[i] || 'Calendar', color: icol[i] || CAL_COLORS[(gc.length + i) % CAL_COLORS.length] }); });
+    ic.forEach(function (u, i) { c.ics.push({ url: u, name: inn[i] || 'Calendar', color: hex(icol[i], CAL_COLORS[(gc.length + i) % CAL_COLORS.length]) }); });
     return c;
   }
 
@@ -65,16 +90,22 @@
     opts = opts || {};
     var p = new URLSearchParams();
     if (c.k) p.set('k', c.k);
-    p.set('v', c.view); p.set('a', c.accent); p.set('bg', c.bg); p.set('f', c.font);
+    p.set('v', c.view); p.set('a', c.accent); if (c.accent === 'custom') p.set('ac', hex(c.ac, '#9b5b5c')); p.set('bg', c.bg); p.set('f', c.font);
     p.set('tf', c.tf); p.set('tz', c.tz); p.set('th', c.theme);
-    if (c.g && c.google.length) {
-      p.set('g', c.g);
-      c.google.forEach(function (x) { p.append('gc', x.id); p.append('gn', x.name); p.append('gcol', x.color); });
-    }
+    // Only accounts with a chosen calendar go in the link, renumbered in order.
+    var gs = c.gs || [], used = [];
+    (c.google || []).forEach(function (x) { if (gs[x.a || 0] && used.indexOf(x.a || 0) < 0) used.push(x.a || 0); });
+    used.sort(function (a, b) { return a - b; });
+    used.forEach(function (a) { p.append('g', gs[a]); });
+    (c.google || []).forEach(function (x) {
+      var n = used.indexOf(x.a || 0);
+      if (n < 0) return;
+      p.append('gc', x.id); p.append('gn', x.name); p.append('gcol', x.color); p.append('ga', String(n));
+    });
     c.ics.forEach(function (x) { p.append('ic', x.url); p.append('in', x.name); p.append('icol', x.color); });
     if (opts.demo) p.set('demo', '1');
     return p;
   }
 
-  root.WidgetConfig = { ACCENTS: ACCENTS, CAL_COLORS: CAL_COLORS, VIEWS: VIEWS, ZONES: ZONES, DEFAULTS: DEFAULTS, fromParams: fromParams, toParams: toParams };
+  root.WidgetConfig = { ACCENTS: ACCENTS, CAL_COLORS: CAL_COLORS, VIEWS: VIEWS, ZONES: ZONES, DEFAULTS: DEFAULTS, accentFor: accentFor, hex: hex, fromParams: fromParams, toParams: toParams };
 })(window);
