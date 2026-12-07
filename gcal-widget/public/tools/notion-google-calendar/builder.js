@@ -56,7 +56,7 @@
   $('gate-form').addEventListener('submit', function (e) {
     e.preventDefault();
     $('gate-err').textContent = '';
-    api('/api/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: $('code').value }) })
+    api('api/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: $('code').value }) })
       .then(function (j) { token = j.token; localStorage.setItem(TOKEN_KEY, token); start(); })
       .catch(function (err) { $('gate-err').textContent = err.message; });
   });
@@ -106,7 +106,7 @@
   function loadGoogleCals() {
     if (!googleOn || !cfg.g) return renderGoogle();
     renderGoogle();
-    api('/api/google/calendars?' + new URLSearchParams({ k: token, g: cfg.g })).then(function (j) {
+    api('api/google/calendars?' + new URLSearchParams({ k: token, g: cfg.g })).then(function (j) {
       googleCals = j.calendars;
       if (j.email) cfg.gEmail = j.email;
       if (!cfg.google.length) {
@@ -124,8 +124,8 @@
 
   function connectGoogle() {
     var w = 520, h = 640;
-    var pop = window.open('/auth/google?k=' + encodeURIComponent(token), 'gcal-auth', 'width=' + w + ',height=' + h + ',left=' + (screen.width - w) / 2 + ',top=' + (screen.height - h) / 2);
-    if (!pop) location.href = '/auth/google?k=' + encodeURIComponent(token);
+    var pop = window.open('auth/google?k=' + encodeURIComponent(token), 'gcal-auth', 'width=' + w + ',height=' + h + ',left=' + (screen.width - w) / 2 + ',top=' + (screen.height - h) / 2);
+    if (!pop) location.href = 'auth/google?k=' + encodeURIComponent(token);
   }
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'gcal-widget-auth') return;
@@ -154,7 +154,7 @@
     btn.disabled = true; btn.textContent = 'Checking…';
     var now = new Date();
     var q = new URLSearchParams({ k: token, url: url, start: now.toISOString(), end: new Date(now.getTime() + 7 * 86400000).toISOString() });
-    api('/api/ics?' + q).then(function () {
+    api('api/ics?' + q).then(function () {
       cfg.ics.push({ url: url, name: name, color: nextColor() });
       $('ics-url').value = ''; $('ics-name').value = '';
       changed(); renderIcs();
@@ -195,11 +195,11 @@
   function refreshOutput() {
     var full = Object.assign({}, cfg, { k: token });
     var hasCals = cfg.ics.length || (cfg.g && cfg.google.length);
-    var embed = location.origin + '/w?' + C.toParams(full);
+    var embed = location.origin + location.pathname.replace(/[^/]*$/, '') + 'w?' + C.toParams(full);
     $('embed').value = hasCals ? embed : '';
     $('embed').placeholder = 'Add a calendar to get your link';
     $('copy').disabled = !hasCals;
-    var src = '/w?' + C.toParams(full, { demo: !hasCals });
+    var src = 'w?' + C.toParams(full, { demo: !hasCals });
     if ($('preview').getAttribute('src') !== src) $('preview').setAttribute('src', src);
     $('preview-note').textContent = hasCals ? 'This is your real calendar. Click around, it works like the embed will.' : 'Sample events for now. Add a calendar to see yours.';
     var stage = $('stage');
@@ -219,13 +219,13 @@
     cfg = loadCfg();
     $('gate').hidden = true; $('app').hidden = false; $('steps').hidden = false;
     renderLook(); renderIcs();
-    api('/api/config').then(function (j) { googleOn = !!j.google; loadGoogleCals(); }, function () { renderGoogle(); });
+    api('api/config').then(function (j) { googleOn = !!j.google; loadGoogleCals(); }, function () { renderGoogle(); });
     refreshOutput();
     if (urlParams.has('k')) history.replaceState(null, '', location.pathname);
   }
 
   if (!token) showGate();
-  else api('/api/access/check?k=' + encodeURIComponent(token)).then(function (j) {
+  else api('api/access/check?k=' + encodeURIComponent(token)).then(function (j) {
     if (j.ok) { localStorage.setItem(TOKEN_KEY, token); start(); } else { localStorage.removeItem(TOKEN_KEY); token = ''; showGate(); }
   }, showGate);
 })();

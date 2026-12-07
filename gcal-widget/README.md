@@ -2,8 +2,10 @@
 
 The Shortcut Shop calendar widget, rebuilt off Replit as one Cloudflare Worker. Same features as the Replit version, in the "Notion-native" design picked on Nov 20, 2026 (mockup: "Calendar Widget — VM Portal mockup").
 
-- `/` is the **builder**: access code, calendars, look, embed link, live preview.
-- `/w?…` is the **widget** buyers paste into a Notion `/embed` block. Everything it needs lives in its URL.
+It lives under the shop at `shop.virtuallymolli.com/tools/notion-google-calendar/`. Static files are in `public/tools/notion-google-calendar/` and use relative links, and the Worker only answers under that path (`BASE` in `src/worker.js`). Once virtuallymolli.com is on Cloudflare, add the Worker route `shop.virtuallymolli.com/tools/notion-google-calendar*`. It is more specific than the shop's own route, so it wins. Until then it runs at the same path on its workers.dev address.
+
+- `…/tools/notion-google-calendar/` is the **builder**: access code, calendars, look, embed link, live preview.
+- `…/tools/notion-google-calendar/w?…` is the **widget** buyers paste into a Notion `/embed` block. Everything it needs lives in its URL.
 
 ## What it does
 
@@ -35,7 +37,7 @@ Secrets (`npx wrangler secret put NAME`, or `.dev.vars` locally):
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | The OAuth client from Google Cloud Console. Without them the builder hides Google sign-in and iCal links still work. |
 | `DEV_ALLOW_HTTP_ICS` | Local testing only: set to `1` to allow `http://` feeds. |
 
-In Google Cloud Console, add `https://<your-domain>/auth/google/callback` to the OAuth client's **Authorized redirect URIs**. The app asks only for `calendar.readonly`, `openid` and `email`.
+In Google Cloud Console, add `https://shop.virtuallymolli.com/tools/notion-google-calendar/auth/google/callback` (and the workers.dev one while testing) to the OAuth client's **Authorized redirect URIs**. The app asks only for `calendar.readonly`, `openid` and `email`.
 
 ## Moving buyers over
 

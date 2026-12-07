@@ -6,9 +6,11 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/auth/*"]
+    "run_worker_first": ["/", "/tools/notion-google-calendar", "/tools/notion-google-calendar/api/*", "/tools/notion-google-calendar/auth/*"]
   },
   "observability": { "enabled": true }
+  // Live at shop.virtuallymolli.com/tools/notion-google-calendar/ once that zone is on Cloudflare:
+  // add the route "shop.virtuallymolli.com/tools/notion-google-calendar*" to this Worker.
   // Secrets (set with `wrangler secret put NAME`):
   //   ACCESS_CODE           the code buyers get in their library
   //   APP_SECRET            long random string; signs access tokens and encrypts Google grants

@@ -140,8 +140,8 @@
     var jobs = sources.map(function (s) {
       var q = new URLSearchParams({ k: cfg.k, start: startIso, end: endIso });
       var u;
-      if (s.kind === 'google') { q.set('g', cfg.g); q.set('cal', s.id); u = '/api/google/events?' + q; }
-      else { q.set('url', s.url); u = '/api/ics?' + q; }
+      if (s.kind === 'google') { q.set('g', cfg.g); q.set('cal', s.id); u = 'api/google/events?' + q; }
+      else { q.set('url', s.url); u = 'api/ics?' + q; }
       return fetchJson(u).then(function (j) {
         return (j.events || []).map(function (e) { return Object.assign(e, { color: s.color, cal: s.name }); });
       }, function (err) { return { error: err, source: s }; });
@@ -430,7 +430,7 @@
     return m < 1 ? 'Synced just now' : 'Synced ' + m + ' min ago';
   }
 
-  function builderLink() { return el('a', { href: '/' + location.search.replace(/([?&])demo=1/, '$1'), target: '_blank', rel: 'noopener' }, ['Open the builder']); }
+  function builderLink() { return el('a', { href: './' + location.search.replace(/([?&])demo=1/, '$1'), target: '_blank', rel: 'noopener' }, ['Open the builder']); }
 
   function message(title, text, link) {
     root.innerHTML = '';
@@ -489,7 +489,7 @@
 
   // ---------- lifecycle ----------
   if (cfg.k && !cfg.demo) {
-    fetchJson('/api/access/check?k=' + encodeURIComponent(cfg.k)).then(function (j) { if (!j.ok) { state.locked = true; render(); } }, function () {});
+    fetchJson('api/access/check?k=' + encodeURIComponent(cfg.k)).then(function (j) { if (!j.ok) { state.locked = true; render(); } }, function () {});
   }
   state._scrollToToday = true;
   load(true);

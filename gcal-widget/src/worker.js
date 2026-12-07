@@ -74,9 +74,14 @@ function callbackPage(origin, payload) {
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// The widget lives under this path, e.g. shop.virtuallymolli.com/tools/notion-google-calendar/
+const BASE = '/tools/notion-google-calendar';
+
 async function route(request, env, ctx) {
   const url = new URL(request.url);
-  const { pathname } = url;
+  if (url.pathname === '/' || url.pathname === BASE) return Response.redirect(url.origin + BASE + '/' + url.search, 301);
+  if (!url.pathname.startsWith(BASE + '/')) return null;
+  const pathname = url.pathname.slice(BASE.length);
   const k = url.searchParams.get('k');
 
   if (pathname === '/api/config') {
@@ -151,7 +156,7 @@ async function route(request, env, ctx) {
     if (!googleReady(env)) return new Response('Google sign-in is not set up yet.', { status: 503 });
     if (!(await hasAccess(env, k))) return new Response('Enter your access code in the builder first.', { status: 401 });
     const state = await sign({ t: 'state', exp: Date.now() + 10 * 60 * 1000, n: crypto.randomUUID() }, secret(env));
-    return Response.redirect(google.authUrl(env, url.origin + '/auth/google/callback', state), 302);
+    return Response.redirect(google.authUrl(env, url.origin + BASE + '/auth/google/callback', state), 302);
   }
 
   if (pathname === '/auth/google/callback') {
@@ -159,7 +164,7 @@ async function route(request, env, ctx) {
     if (!st || st.t !== 'state' || st.exp < Date.now()) return callbackPage(url.origin, { error: 'expired' });
     if (url.searchParams.get('error')) return callbackPage(url.origin, { error: url.searchParams.get('error') });
     try {
-      const tok = await google.exchangeCode(env, url.searchParams.get('code') || '', url.origin + '/auth/google/callback');
+      const tok = await google.exchangeCode(env, url.searchParams.get('code') || '', url.origin + BASE + '/auth/google/callback');
       if (!tok.refresh_token) return callbackPage(url.origin, { error: 'no_refresh_token' });
       let email = null;
       try {
