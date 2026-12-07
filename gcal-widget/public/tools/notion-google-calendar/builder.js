@@ -183,6 +183,7 @@
             if (e.target.checked) cfg.google.push({ id: gc.id, name: gc.name, color: nextColor(), a: i });
             else cfg.google = cfg.google.filter(function (x) { return !(x.a === i && x.id === gc.id); });
             changed(); renderGoogle();
+            var again = $(id); if (again) again.focus({ preventScroll: true });
           } }),
           el('label', { class: 'name', for: id }, [gc.name + (gc.primary ? ' (main)' : '')]),
           sel ? el('input', { type: 'color', class: 'color', value: sel.color, title: 'Change color', 'aria-label': 'Change color for ' + gc.name, onchange: function (e) { sel.color = e.target.value; changed(); renderGoogle(); } }) : null
@@ -340,6 +341,34 @@
   });
   document.addEventListener('click', function (e) { if (!tzList.hidden && !e.target.closest('.dd')) closeTz(); });
 
+  // ---------- preview ----------
+  // A change loads the new widget in a hidden frame and swaps it in once its events are showing, so the preview never blanks.
+  var pendingFrame = null, wantSrc = '';
+  function showPreview(src) {
+    var cur = $('preview');
+    if (src === wantSrc || (!wantSrc && cur.getAttribute('src') === src)) return;
+    wantSrc = src;
+    if (!cur.getAttribute('src')) { cur.setAttribute('src', src); return; }
+    if (pendingFrame) pendingFrame.remove();
+    var f = el('iframe', { class: 'preview-next', title: 'Calendar widget preview', 'aria-hidden': 'true', tabindex: '-1' });
+    f.src = src;
+    pendingFrame = f;
+    cur.parentNode.appendChild(f);
+    var swap = function () {
+      if (pendingFrame !== f) return;
+      pendingFrame = null;
+      var old = $('preview');
+      f.id = 'preview'; f.className = ''; f.removeAttribute('aria-hidden'); f.removeAttribute('tabindex');
+      old.remove();
+    };
+    setTimeout(swap, 5000);
+    f._swap = swap;
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'gcw-ready') return;
+    if (pendingFrame && e.source === pendingFrame.contentWindow) pendingFrame._swap();
+  });
+
   // ---------- output ----------
   var t;
   function changed() {
@@ -355,7 +384,7 @@
     $('embed').placeholder = 'Add a calendar to get your link';
     $('copy').disabled = !hasCals;
     var src = 'w?' + C.toParams(full, { demo: !hasCals });
-    if ($('preview').getAttribute('src') !== src) $('preview').setAttribute('src', src);
+    showPreview(src);
     var stage = $('stage');
     stage.classList.toggle('dark', cfg.theme === 'dark');
     stage.classList.toggle('blush', cfg.bg === 'frosted' && cfg.theme !== 'dark');

@@ -120,6 +120,13 @@
     });
   }
 
+  // Tells the builder's preview when the first events are on screen, so it can swap frames without a flash.
+  var readySent = false;
+  function notifyReady() {
+    if (readySent || window.parent === window) return;
+    readySent = true;
+    try { window.parent.postMessage({ type: 'gcw-ready' }, location.origin); } catch (e) {}
+  }
   var loadSeq = 0;
   function load(force) {
     var r = viewRange();
@@ -134,7 +141,7 @@
     if (cfg.demo && !sources.length) {
       state.events = demoEvents().map(function (e) { var s = demoSources[e.src]; return Object.assign(e, { color: s.color, cal: s.name }); });
       state.errors = []; state.loading = false; state.syncedAt = Date.now(); state.fetchedRange = rk;
-      return render();
+      render(); return notifyReady();
     }
 
     var jobs = sources.map(function (s) {
@@ -156,7 +163,7 @@
       state.loading = false;
       state.syncedAt = Date.now();
       state.fetchedRange = rk;
-      render();
+      render(); notifyReady();
     });
   }
 

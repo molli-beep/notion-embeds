@@ -83,7 +83,9 @@ a { color: var(--ink); } a:hover { color: var(--deep-mauve); }
 .stage.dark { background: #191919; }
 .notion-title { font-family: var(--font-body); font-weight: 700; font-size: 30px; color: var(--ink); margin: 0 0 18px; }
 .stage.dark .notion-title { color: #ebe7e4; }
-#preview { width: 100%; height: 600px; border: 0; display: block; background: transparent; }
+#preview, .preview-next { width: 100%; height: 600px; border: 0; display: block; background: transparent; }
+.stage { position: relative; }
+.preview-next { position: absolute; left: 32px; top: 28px; width: calc(100% - 64px); visibility: hidden; pointer-events: none; }
 
 /* Fields */
 .lbl { display: block; font-size: 14px; font-weight: 600; margin: 0 0 8px; color: var(--ink); }
