@@ -127,6 +127,17 @@ function callbackPage(origin, payload) {
 // The widget lives under this path, e.g. shop.virtuallymolli.com/tools/notion-google-calendar/
 const BASE = '/tools/notion-google-calendar';
 
+function withAuthUser(link, email) {
+  try {
+    const u = new URL(link);
+    if (u.hostname !== 'www.google.com' && u.hostname !== 'calendar.google.com') return link;
+    u.searchParams.set('authuser', email);
+    return u.toString();
+  } catch {
+    return link;
+  }
+}
+
 async function route(request, env, ctx) {
   const url = new URL(request.url);
   if (url.pathname === '/' || url.pathname === BASE) return Response.redirect(url.origin + BASE + '/' + url.search, 301);
@@ -230,6 +241,9 @@ async function route(request, env, ctx) {
       const cal = (await icsParam(env, url.searchParams.get('cal') || 'primary')) || '';
       if (!cal) return fail(400, 'Reconnect Google in the builder to refresh this link.');
       const events = await google.listEvents(token, cal, range.start, range.end);
+      // Open events in the Google account that made this embed, not whichever one the browser picks.
+      // The email is added here, in the response, so it never sits in the embed URL.
+      if (grant.e) for (const ev of events) ev.url = withAuthUser(ev.url, grant.e);
       return json({ events: events.sort((a, b) => sortKey(a) - sortKey(b)) });
     } catch (e) {
       if (e.status === 401) {
