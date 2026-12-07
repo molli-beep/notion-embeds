@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gcal-notion-widget",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "observability": { "enabled": true }
+  // Secrets (set with `wrangler secret put NAME`):
+  //   ACCESS_CODE           the code buyers get in their library
+  //   APP_SECRET            long random string; signs access tokens and encrypts Google grants
+  //   GOOGLE_CLIENT_ID      from Google Cloud Console (OAuth client, Web application)
+  //   GOOGLE_CLIENT_SECRET
+}

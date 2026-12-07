@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calendar widget builder · Virtually Molli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/builder.css">
+</head>
+<body>
+<main class="page">
+  <header class="hero">
+    <div class="eyebrow">Notion shortcut</div>
+    <h1>Your Google Calendar, <em>right inside Notion</em></h1>
+    <p class="lede">Connect your calendars, pick how it looks, then paste one link into a Notion embed block. It updates on its own.</p>
+  </header>
+
+  <section id="gate" class="card gate" hidden>
+    <h2 class="h2">Enter your access code</h2>
+    <p class="help">You'll find it in your Shortcut Shop library, on the calendar widget's "Start here" page.</p>
+    <form id="gate-form" class="row">
+      <label class="sr" for="code">Access code</label>
+      <input id="code" class="input mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123XYZ0" required>
+      <button class="btn primary" type="submit">Unlock</button>
+    </form>
+    <p id="gate-err" class="err" role="alert"></p>
+  </section>
+
+  <div id="app" class="layout" hidden>
+    <section class="preview-wrap" aria-label="Preview">
+      <div class="notion">
+        <div class="notion-top"><span class="crumb">notion.so / Weekly dashboard</span><span class="badge">Live preview</span></div>
+        <div id="stage" class="stage">
+          <div class="notion-title">Weekly dashboard</div>
+          <iframe id="preview" title="Calendar widget preview" loading="lazy"></iframe>
+        </div>
+      </div>
+      <p id="preview-note" class="help center"></p>
+    </section>
+
+    <div class="settings">
+      <section class="card">
+        <h2 class="h2">Calendars</h2>
+        <div id="google-box"></div>
+        <div class="sub">Public calendar links</div>
+        <ul id="ics-list" class="cal-list"></ul>
+        <form id="ics-form" class="ics-form">
+          <label class="lbl" for="ics-name">Name</label>
+          <input id="ics-name" class="input" placeholder="Team calendar" maxlength="40">
+          <label class="lbl" for="ics-url">Public Google Calendar or .ics link</label>
+          <input id="ics-url" class="input mono" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" required>
+          <button class="btn" type="submit">Add calendar</button>
+          <p id="ics-err" class="err" role="alert"></p>
+        </form>
+        <details class="howto">
+          <summary>Where do I find a calendar link?</summary>
+          <p>In Google Calendar, open Settings, click the calendar under "Settings for my calendars," and scroll to "Integrate calendar." Copy the <strong>Secret address in iCal format</strong> to keep it private, or the public address if the calendar is already public. Apple, Outlook and other apps give you an .ics or webcal link that works the same way.</p>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2 class="h2">Look</h2>
+        <div class="field"><div class="lbl">Accent</div><div id="accents" class="pills"></div></div>
+        <div class="field"><div class="lbl">Opens on</div><div id="views" class="pills"></div></div>
+        <div class="field"><div class="lbl">Background</div><div id="bgs" class="pills"></div></div>
+        <div class="field"><div class="lbl">Notion theme</div><div id="themes" class="pills"></div></div>
+        <div class="field"><div class="lbl">Event titles</div><div id="fonts" class="pills"></div></div>
+        <div class="field"><div class="lbl">Time</div><div id="tfs" class="pills"></div></div>
+        <div class="field"><label class="lbl" for="tz">Time zone</label><select id="tz" class="input"></select></div>
+      </section>
+
+      <section class="card link-card">
+        <h2 class="h2 mauve">Your embed link</h2>
+        <p class="help">Paste this into a Notion /embed block.</p>
+        <div class="row">
+          <input id="embed" class="input mono" readonly aria-label="Embed link">
+          <button id="copy" class="btn primary" type="button">Copy link</button>
+        </div>
+        <p class="help small">Anyone who has this link can see the calendars in it, so paste it where you'd share your schedule.</p>
+      </section>
+    </div>
+  </div>
+
+  <section id="steps" class="steps" hidden>
+    <h2 class="h2">Add it to Notion</h2>
+    <ol>
+      <li><span class="n">1</span><div><strong>Copy your link</strong><p>It saves your calendars and the look you picked.</p></div></li>
+      <li><span class="n">2</span><div><strong>Type /embed in Notion</strong><p>Paste the link and choose "Embed link."</p></div></li>
+      <li><span class="n">3</span><div><strong>Drag it to size</strong><p>Pull the bottom edge until it fits your page. About 600px tall works well.</p></div></li>
+    </ol>
+  </section>
+</main>
+<script src="/shared.js"></script>
+<script src="/builder.js"></script>
+</body>
+</html>
