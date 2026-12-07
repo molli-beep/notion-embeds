@@ -58,9 +58,14 @@ export async function verify(token, secret) {
 }
 
 // Encrypt a small JSON object so it can travel inside an embed URL.
-export async function seal(obj, secret) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(secret), enc.encode(JSON.stringify(obj)));
+// With { fixed: true } the same input always gives the same output (the IV comes from an HMAC of it),
+// so the builder can recognise a calendar it already picked. Use it only for short identifiers.
+export async function seal(obj, secret, opts = {}) {
+  const text = JSON.stringify(obj);
+  const iv = opts.fixed
+    ? new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey('seal-iv:' + secret), enc.encode(text))).slice(0, 12)
+    : crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(secret), enc.encode(text));
   const out = new Uint8Array(12 + ct.byteLength);
   out.set(iv, 0);
   out.set(new Uint8Array(ct), 12);

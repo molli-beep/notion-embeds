@@ -52,7 +52,33 @@
   }
 
   // ---------- gate ----------
-  function showGate() { $('gate').hidden = false; $('app').hidden = true; $('steps').hidden = true; $('code').focus(); }
+  // Buyers signed in to the shop get straight in. The access code is a fallback until the shop's sign-in is connected.
+  var SHOP = 'https://shop.virtuallymolli.com';
+  function showGate(s) {
+    s = s || {};
+    $('gate').hidden = false; $('app').hidden = true; $('steps').hidden = true;
+    var useShop = s.available && !s.error;
+    $('gate-shop').hidden = !useShop;
+    $('gate-code').hidden = useShop && !s.code;
+    if (useShop) {
+      if (s.signedIn && !s.owns) {
+        $('gate-shop-h').textContent = "This account doesn't have the calendar widget";
+        $('gate-shop-p').textContent = "You're signed in, but the widget isn't in this library. If you bought it with another email, sign in with that one.";
+        $('gate-shop-btn').textContent = 'See the calendar widget'; $('gate-shop-btn').href = SHOP + '/notion-calendar-widget';
+      } else {
+        $('gate-shop-btn').href = SHOP + '/login?next=' + encodeURIComponent(location.pathname);
+        $('gate-shop-btn').textContent = 'Sign in';
+      }
+    }
+    if (!$('gate-code').hidden) $('code').focus();
+  }
+  function tryShop() {
+    return Promise.all([api('api/access/session'), api('api/config').catch(function () { return {}; })]).then(function (r) {
+      var s = r[0]; s.code = r[1].code !== false;
+      if (s.token) { token = s.token; localStorage.setItem(TOKEN_KEY, token); return start(); }
+      showGate(s);
+    }, function () { showGate(); });
+  }
   $('gate-form').addEventListener('submit', function (e) {
     e.preventDefault();
     $('gate-err').textContent = '';
@@ -140,7 +166,7 @@
     cfg.ics.forEach(function (c, i) {
       ul.appendChild(el('li', { class: 'cal' }, [
         el('button', { class: 'color', type: 'button', style: 'background:' + c.color, title: 'Change color', 'aria-label': 'Change color for ' + c.name, onclick: function () { c.color = cycle(c.color); changed(); renderIcs(); } }),
-        el('span', { class: 'name', title: c.url }, [c.name]),
+        el('span', { class: 'name' }, [c.name]),
         el('button', { class: 'rm', type: 'button', onclick: function () { cfg.ics.splice(i, 1); changed(); renderIcs(); } }, ['Remove'])
       ]));
     });
@@ -154,8 +180,8 @@
     btn.disabled = true; btn.textContent = 'Checking…';
     var now = new Date();
     var q = new URLSearchParams({ k: token, url: url, start: now.toISOString(), end: new Date(now.getTime() + 7 * 86400000).toISOString() });
-    api('api/ics?' + q).then(function () {
-      cfg.ics.push({ url: url, name: name, color: nextColor() });
+    api('api/ics?' + q).then(function (j) {
+      cfg.ics.push({ url: j.sealed || url, name: name, color: nextColor() });
       $('ics-url').value = ''; $('ics-name').value = '';
       changed(); renderIcs();
     }).catch(function (err) {
@@ -214,18 +240,28 @@
     else { $('embed').select(); document.execCommand('copy'); done(); }
   });
 
+  // Links added before calendar links were encrypted: swap them for the encrypted form.
+  function sealOldLinks() {
+    var now = new Date();
+    cfg.ics.forEach(function (c) {
+      if (c.url.indexOf('e.') === 0) return;
+      var q = new URLSearchParams({ k: token, url: c.url, start: now.toISOString(), end: new Date(now.getTime() + 86400000).toISOString() });
+      api('api/ics?' + q).then(function (j) { if (j.sealed) { c.url = j.sealed; changed(); } }, function () {});
+    });
+  }
+
   // ---------- start ----------
   function start() {
     cfg = loadCfg();
     $('gate').hidden = true; $('app').hidden = false; $('steps').hidden = false;
-    renderLook(); renderIcs();
+    renderLook(); renderIcs(); sealOldLinks();
     api('api/config').then(function (j) { googleOn = !!j.google; loadGoogleCals(); }, function () { renderGoogle(); });
     refreshOutput();
     if (urlParams.has('k')) history.replaceState(null, '', location.pathname);
   }
 
-  if (!token) showGate();
+  if (!token) tryShop();
   else api('api/access/check?k=' + encodeURIComponent(token)).then(function (j) {
-    if (j.ok) { localStorage.setItem(TOKEN_KEY, token); start(); } else { localStorage.removeItem(TOKEN_KEY); token = ''; showGate(); }
-  }, showGate);
+    if (j.ok) { localStorage.setItem(TOKEN_KEY, token); start(); } else { localStorage.removeItem(TOKEN_KEY); token = ''; tryShop(); }
+  }, tryShop);
 })();

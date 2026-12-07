@@ -20,6 +20,12 @@ It lives under the shop at `shop.virtuallymolli.com/tools/notion-google-calendar
 - **Embed links don't expire.** Replit's access token lasted 30 days. The new one is signed and has no expiry. Changing `APP_SECRET` invalidates every link if you ever need to.
 - **Removed:** the free-form hex colour picker and the "Rounded" font (the design uses the four Shortcut Shop accents and two type styles).
 
+## Who can use it
+
+- **Builder:** buyers signed in to the Shortcut Shop who own `notion-calendar-widget` get straight in. The Worker asks the shop through the `SHOP` service binding (`GET /internal/entitlement`). The access code is a fallback until the shop's sign-in runs on Cloudflare.
+- **Embed links** carry a signed pass with the buyer's shop customer ID (never an email). If the shop says they no longer own it (refund), their links stop working within an hour. If the shop can't be reached, links keep working.
+- **Calendar links and Google calendar IDs** are encrypted inside the embed URL (`e.` prefix), and calendars Google names after an email show as "Main calendar". Nothing readable in an embed link points at someone's calendar or email.
+
 ## Setup
 
 ```bash
@@ -32,7 +38,8 @@ Secrets (`npx wrangler secret put NAME`, or `.dev.vars` locally):
 
 | Name | What |
 | --- | --- |
-| `ACCESS_CODE` | The code buyers get in their library. Same one as Replit so the library copy stays right. |
+| `ACCESS_CODE` | Fallback only: the code buyers get in their library (same as Replit). Delete it once shop sign-in is live, and existing links keep working. |
+| `INTERNAL_SECRET` | Same value as on `shortcut-shop-cf`. Lets this Worker ask the shop who is signed in and whether they own the widget. |
 | `APP_SECRET` | Long random string. Signs access tokens and encrypts Google grants. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | The OAuth client from Google Cloud Console. Without them the builder hides Google sign-in and iCal links still work. |
 | `DEV_ALLOW_HTTP_ICS` | Local testing only: set to `1` to allow `http://` feeds. |

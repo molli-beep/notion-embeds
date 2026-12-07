@@ -84,3 +84,16 @@ test('signed tokens and sealed grants round-trip and reject tampering', async ()
   assert.deepEqual(await unseal(g, 's3cret'), { rt: 'refresh' });
   assert.equal(await unseal(g, 'other'), null);
 });
+
+test('fixed seals are repeatable, private and still tamper-proof', async () => {
+  const a = await seal({ u: 'me@example.com' }, 's3cret', { fixed: true });
+  const b = await seal({ u: 'me@example.com' }, 's3cret', { fixed: true });
+  const c = await seal({ u: 'you@example.com' }, 's3cret', { fixed: true });
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+  assert.ok(!a.includes('example'));
+  assert.deepEqual(await unseal(a, 's3cret'), { u: 'me@example.com' });
+  assert.equal(await unseal(a, 'other'), null);
+  const r1 = await seal({ u: 'x' }, 's3cret'), r2 = await seal({ u: 'x' }, 's3cret');
+  assert.notEqual(r1, r2);
+});

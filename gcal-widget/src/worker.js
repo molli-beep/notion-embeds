@@ -19,9 +19,59 @@ function secret(env) {
   return env.APP_SECRET;
 }
 
-async function hasAccess(env, token) {
+const PRODUCT = 'notion-calendar-widget';
+const OWNERSHIP_TTL = 3600; // seconds
+
+// Ask the shop (through the SHOP service binding; keep this host, the shop picks the cookie name from it) who is signed in, or whether a customer still owns the widget.
+async function entitlement(env, { cookie, customer }) {
+  if (!env.SHOP) return null;
+  const q = new URLSearchParams({ product: PRODUCT });
+  if (customer) q.set('customer', customer);
+  const headers = { accept: 'application/json' };
+  if (cookie) headers.cookie = cookie;
+  if (env.INTERNAL_SECRET) headers['x-internal-secret'] = env.INTERNAL_SECRET;
+  const res = await env.SHOP.fetch('https://shop.virtuallymolli.com/internal/entitlement?' + q, { headers });
+  if (!res.ok) throw new Error('entitlement_' + res.status);
+  return res.json();
+}
+
+// A refunded buyer's links stop working. Answers are cached for an hour, and a shop outage never breaks embeds.
+async function stillOwns(env, customer, ctx) {
+  if (!env.SHOP) return true;
+  const cache = caches.default;
+  const key = new Request('https://owns-cache.internal/?c=' + encodeURIComponent(customer));
+  const hit = await cache.match(key);
+  if (hit) return (await hit.text()) === '1';
+  let owns;
+  try {
+    owns = (await entitlement(env, { customer })).owns !== false;
+  } catch (e) {
+    console.error('entitlement check failed', e);
+    return true;
+  }
+  const put = cache.put(key, new Response(owns ? '1' : '0', { headers: { 'cache-control': `max-age=${OWNERSHIP_TTL}` } }));
+  if (ctx) ctx.waitUntil(put);
+  return owns;
+}
+
+// Every link carries a signed pass. Passes made from the shop sign-in name the customer (never their email).
+// Passes made with the old access code have no customer and keep working.
+async function hasAccess(env, token, ctx) {
   const p = await verify(token || '', secret(env));
-  return !!(p && p.t === 'access');
+  if (!p || p.t !== 'access') return false;
+  if (p.u) return stillOwns(env, String(p.u), ctx);
+  return true;
+}
+
+const SEALED = 'e.';
+const sealId = async (env, value) => SEALED + (await seal({ u: value }, secret(env), { fixed: true }));
+// Calendar links and Google calendar IDs (often an email address) travel encrypted in embed URLs.
+async function icsParam(env, raw) {
+  if (raw && raw.startsWith(SEALED)) {
+    const o = await unseal(raw.slice(SEALED.length), secret(env));
+    return o && typeof o.u === 'string' ? o.u : null;
+  }
+  return raw;
 }
 
 function parseRange(url) {
@@ -85,14 +135,30 @@ async function route(request, env, ctx) {
   const k = url.searchParams.get('k');
 
   if (pathname === '/api/config') {
-    return json({ google: googleReady(env) });
+    return json({ google: googleReady(env), shop: !!env.SHOP, code: !!env.ACCESS_CODE });
+  }
+
+  // Signed in to the shop and owns the widget? Hand out a pass, no code needed.
+  if (pathname === '/api/access/session') {
+    if (!env.SHOP) return json({ available: false });
+    let e;
+    try {
+      e = await entitlement(env, { cookie: request.headers.get('cookie') || '' });
+    } catch (err) {
+      console.error(err);
+      return json({ available: true, error: true });
+    }
+    if (!e || !e.signedIn) return json({ available: true, signedIn: false });
+    if (!e.owns || !e.customerId) return json({ available: true, signedIn: true, owns: false });
+    const token = await sign({ t: 'access', iat: Math.floor(Date.now() / 1000), u: String(e.customerId) }, secret(env));
+    return json({ available: true, signedIn: true, owns: true, token });
   }
 
   if (pathname === '/api/access' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
     const code = String(body.code || '').trim().toUpperCase();
     const valid = String(env.ACCESS_CODE || '').trim().toUpperCase();
-    if (!valid) return fail(500, 'Access codes are not set up yet.');
+    if (!valid) return fail(410, 'Access codes are retired. Open this from your Shortcut Shop library instead.');
     if (!code || !safeEqual(code, valid)) {
       await new Promise((r) => setTimeout(r, 400));
       return fail(401, "That code didn't work. Check it against your library and try again.");
@@ -101,22 +167,25 @@ async function route(request, env, ctx) {
   }
 
   if (pathname === '/api/access/check') {
-    return json({ ok: await hasAccess(env, k) });
+    return json({ ok: await hasAccess(env, k, ctx) });
   }
 
   if (pathname.startsWith('/api/')) {
-    if (!(await hasAccess(env, k))) return fail(401, 'locked');
+    if (!(await hasAccess(env, k, ctx))) return fail(401, 'locked');
   }
 
   if (pathname === '/api/ics') {
     const range = parseRange(url);
     if (!range) return fail(400, 'Bad date range.');
-    const norm = normalizeIcsUrl(url.searchParams.get('url'), { allowHttp: env.DEV_ALLOW_HTTP_ICS === '1' });
+    const raw = url.searchParams.get('url') || '';
+    const wasSealed = raw.startsWith(SEALED);
+    const norm = normalizeIcsUrl(await icsParam(env, raw), { allowHttp: env.DEV_ALLOW_HTTP_ICS === '1' });
     if (!norm) return fail(400, "That doesn't look like a calendar link. Paste a public Google Calendar or .ics link.");
     try {
       const text = await fetchIcsText(norm.url, ctx);
       const events = parseIcs(text, range.start, range.end, { calendarId: norm.calendarId });
-      return json({ events });
+      // A plain link comes from the builder checking it: send back the encrypted form for the embed URL.
+      return json(wasSealed ? { events } : { events, sealed: await sealId(env, norm.url) });
     } catch (e) {
       if (e.status === 404 || e.status === 403 || e.status === 401) {
         return fail(404, "We couldn't open that calendar. Make sure it's shared publicly, or use the secret iCal address.");
@@ -139,11 +208,18 @@ async function route(request, env, ctx) {
     }
     try {
       if (pathname === '/api/google/calendars') {
-        return json({ email: grant.e || null, calendars: await google.listCalendars(token) });
+        const cals = await google.listCalendars(token);
+        for (const c of cals) {
+          c.id = await sealId(env, c.id);
+          // Google names the main calendar after the account's email. Keep emails out of embed links.
+          if (c.name && c.name.includes('@')) c.name = c.primary ? 'Main calendar' : c.name.split('@')[0];
+        }
+        return json({ email: grant.e || null, calendars: cals });
       }
       const range = parseRange(url);
       if (!range) return fail(400, 'Bad date range.');
-      const cal = url.searchParams.get('cal') || 'primary';
+      const cal = (await icsParam(env, url.searchParams.get('cal') || 'primary')) || '';
+      if (!cal) return fail(400, 'Reconnect Google in the builder to refresh this link.');
       const events = await google.listEvents(token, cal, range.start, range.end);
       return json({ events: events.sort((a, b) => sortKey(a) - sortKey(b)) });
     } catch (e) {
@@ -154,7 +230,7 @@ async function route(request, env, ctx) {
 
   if (pathname === '/auth/google') {
     if (!googleReady(env)) return new Response('Google sign-in is not set up yet.', { status: 503 });
-    if (!(await hasAccess(env, k))) return new Response('Enter your access code in the builder first.', { status: 401 });
+    if (!(await hasAccess(env, k, ctx))) return new Response('Open the builder from your Shortcut Shop library first.', { status: 401 });
     const state = await sign({ t: 'state', exp: Date.now() + 10 * 60 * 1000, n: crypto.randomUUID() }, secret(env));
     return Response.redirect(google.authUrl(env, url.origin + BASE + '/auth/google/callback', state), 302);
   }

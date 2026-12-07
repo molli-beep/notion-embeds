@@ -19,14 +19,21 @@
   </header>
 
   <section id="gate" class="card gate" hidden>
-    <h2 class="h2">Enter your access code</h2>
-    <p class="help">You'll find it in your Shortcut Shop library, on the calendar widget's "Start here" page.</p>
-    <form id="gate-form" class="row">
-      <label class="sr" for="code">Access code</label>
-      <input id="code" class="input mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123XYZ0" required>
-      <button class="btn primary" type="submit">Unlock</button>
-    </form>
-    <p id="gate-err" class="err" role="alert"></p>
+    <div id="gate-shop" hidden>
+      <h2 class="h2" id="gate-shop-h">Sign in to the Shortcut Shop</h2>
+      <p class="help" id="gate-shop-p">The builder opens for anyone who has the calendar widget in their library.</p>
+      <p class="row"><a id="gate-shop-btn" class="btn primary" href="https://shop.virtuallymolli.com/library">Go to my library</a></p>
+    </div>
+    <div id="gate-code" hidden>
+      <h2 class="h2">Enter your access code</h2>
+      <p class="help">You'll find it in your Shortcut Shop library, on the calendar widget's "Start here" page.</p>
+      <form id="gate-form" class="row">
+        <label class="sr" for="code">Access code</label>
+        <input id="code" class="input mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123XYZ0" required>
+        <button class="btn primary" type="submit">Unlock</button>
+      </form>
+      <p id="gate-err" class="err" role="alert"></p>
+    </div>
   </section>
 
   <div id="app" class="layout" hidden>

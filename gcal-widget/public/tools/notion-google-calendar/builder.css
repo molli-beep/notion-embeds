@@ -34,7 +34,7 @@ h1 em { font-style: italic; font-weight: 600; color: var(--mauve); }
 .input { width: 100%; min-height: 42px; font-family: Figtree, sans-serif; font-size: 15px; color: var(--ink); padding: 8px 12px; border: 1.5px solid var(--line2); border-radius: 8px; background: #fff; }
 .input.mono { font-family: 'SFMono-Regular', ui-monospace, Menlo, monospace; font-size: 13px; }
 .row { display: flex; gap: 8px; align-items: center; }
-.btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; border: 1.5px solid var(--line2); background: #fff; color: var(--ink); padding: 8px 18px; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+.btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; border: 1.5px solid var(--line2); background: #fff; color: var(--ink); padding: 8px 18px; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; text-decoration: none; }
 .btn:hover { border-color: var(--ink); }
 .btn.primary { background: var(--mauve); border-color: var(--mauve); color: var(--paper); }
 .btn.primary:hover { background: var(--mauve-d); border-color: var(--mauve-d); }
@@ -72,3 +72,4 @@ h1 em { font-style: italic; font-weight: 600; color: var(--mauve); }
 .steps strong { display: block; font-weight: 600; font-size: 15.5px; color: var(--ink); }
 .steps p { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+#gate-shop:not([hidden]) + #gate-code:not([hidden]) { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line2); }
