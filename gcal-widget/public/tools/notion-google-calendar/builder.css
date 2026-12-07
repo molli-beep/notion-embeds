@@ -163,7 +163,8 @@ select.input:hover { background-color: var(--butter-side); }
 /* Help pop-up */
 .modal { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 24px 26px 26px; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 var(--ink); background: var(--white); color: var(--ink); }
 .modal::backdrop { background: rgba(46, 46, 46, .45); }
-.modal__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 4px; }
+.modal__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.modal__head + .help { margin-top: 0; }
 .modal__head .h2 { margin: 0; }
 .modal__x { height: 36px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 var(--ink); background: var(--butter); font: 500 13px var(--font-key); color: var(--ink); cursor: pointer; }
 .modal__x:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
