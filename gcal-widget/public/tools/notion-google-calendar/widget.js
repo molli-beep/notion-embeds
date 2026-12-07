@@ -257,7 +257,7 @@
   }
 
   function dayHeader(key) {
-    return el('div', { class: 'day-h' }, [
+    return el('div', { class: 'day-h' + (key === today ? ' is-today' : '') + (key < today ? ' is-past' : '') }, [
       el('span', { class: 'day-l' }, [el('span', { class: 'num' + (key === today ? ' today' : '') }, [dayNum(key)]), dayLabel(key)]),
       el('span', { class: 'dow' }, [DOW[dow(key)]])
     ]);
