@@ -76,6 +76,8 @@
     return Promise.all([api('api/access/session'), api('api/config').catch(function () { return {}; })]).then(function (r) {
       var s = r[0]; s.code = r[1].code !== false;
       if (s.token) { token = s.token; localStorage.setItem(TOKEN_KEY, token); return start(); }
+      // Once the access code is retired, a signed-out visitor goes straight to the shop's sign-in and comes back here.
+      if (s.available && !s.error && !s.signedIn && !s.code) { location.replace(SHOP + '/login?next=' + encodeURIComponent(location.pathname)); return; }
       showGate(s);
     }, function () { showGate(); });
   }
