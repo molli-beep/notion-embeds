@@ -156,7 +156,15 @@
     return C.CAL_COLORS.filter(function (c) { return used.indexOf(c) < 0; })[0] || C.CAL_COLORS[used.length % C.CAL_COLORS.length];
   }
 
+  // Rebuilding a list must never move the page: hold its height and the scroll position while it redraws.
   function renderGoogle() {
+    var y = window.scrollY, box = $('google-box');
+    box.style.minHeight = box.offsetHeight + 'px';
+    renderGoogleNow();
+    box.style.minHeight = '';
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+  function renderGoogleNow() {
     var box = $('google-box');
     box.innerHTML = '';
     if (!googleOn) {
@@ -245,7 +253,15 @@
     loadGoogleCals(cfg.gs.length - 1, true);
   });
 
+  // Rebuilding a list must never move the page: hold its height and the scroll position while it redraws.
   function renderIcs() {
+    var y = window.scrollY, box = $('ics-list');
+    box.style.minHeight = box.offsetHeight + 'px';
+    renderIcsNow();
+    box.style.minHeight = '';
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+  function renderIcsNow() {
     var ul = $('ics-list');
     ul.innerHTML = '';
     cfg.ics.forEach(function (c, i) {

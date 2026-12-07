@@ -379,7 +379,7 @@
     if (r.start <= today && today < addDays(r.start, r.days)) {
       requestAnimationFrame(function () {
         var hs = body.querySelectorAll('.num.today');
-        if (hs[0] && state._scrollToToday) { hs[0].parentNode.parentNode.scrollIntoView({ block: 'start' }); state._scrollToToday = false; }
+        if (hs[0] && state._scrollToToday) { var t = hs[0].parentNode.parentNode; body.scrollTop += t.getBoundingClientRect().top - body.getBoundingClientRect().top; /* scroll only the widget, never the page around it */ state._scrollToToday = false; }
       });
     }
   }
