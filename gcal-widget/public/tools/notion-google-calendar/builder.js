@@ -28,6 +28,17 @@
     localStorage.setItem(CFG_KEY, JSON.stringify(copy));
   }
 
+  function disconnectGoogle(e) {
+    var btn = e && e.target; if (btn) { btn.disabled = true; btn.textContent = 'Disconnecting…'; }
+    api('api/google/disconnect?' + new URLSearchParams({ k: token }), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ g: cfg.g }) })
+      .then(function () {
+        cfg.g = ''; cfg.gEmail = ''; cfg.google = []; googleCals = null; changed(); renderGoogle();
+      }, function (err) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Disconnect'; }
+        $('google-box').appendChild(el('p', { class: 'help small', role: 'alert' }, [err.message]));
+      });
+  }
+
   function api(path, opts) {
     return fetch(path, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
@@ -111,8 +122,9 @@
     box.appendChild(el('div', { class: 'gstatus' }, [
       el('span', { class: 'ok', 'aria-hidden': 'true' }),
       el('span', null, ['Google connected' + (cfg.gEmail ? ' · ' + cfg.gEmail : '')]),
-      el('button', { type: 'button', onclick: function () { cfg.g = ''; cfg.gEmail = ''; cfg.google = []; googleCals = null; changed(); renderGoogle(); } }, ['Disconnect'])
+      el('button', { type: 'button', onclick: disconnectGoogle }, ['Disconnect'])
     ]));
+    box.appendChild(el('p', { class: 'help small' }, ['Disconnecting turns off Google events in every embed made with this connection.']));
     var list = el('ul', { class: 'cal-list' });
     if (!googleCals) list.appendChild(el('li', { class: 'help' }, ['Loading your calendars…']));
     (googleCals || []).forEach(function (gc) {

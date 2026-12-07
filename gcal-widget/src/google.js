@@ -60,6 +60,26 @@ export async function accessToken(env, refreshToken) {
   return json.access_token;
 }
 
+/** Forget a cached access token (after Google says it's no longer valid). */
+export function forget(refreshToken) {
+  accessCache.delete(refreshToken);
+}
+
+/**
+ * Disconnect: revoke the Google grant. Google then refuses every token from it,
+ * so every embed made with this connection stops showing its events.
+ */
+export async function revoke(refreshToken) {
+  forget(refreshToken);
+  const res = await fetch('https://oauth2.googleapis.com/revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ token: refreshToken }),
+  });
+  // 400 invalid_token means it was already revoked: that's a success for us.
+  return res.ok || res.status === 400;
+}
+
 async function gapi(token, path, params) {
   const res = await fetch('https://www.googleapis.com/calendar/v3/' + path + (params ? '?' + new URLSearchParams(params) : ''), {
     headers: { authorization: 'Bearer ' + token },

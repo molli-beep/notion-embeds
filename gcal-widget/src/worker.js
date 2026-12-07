@@ -195,6 +195,15 @@ async function route(request, env, ctx) {
     }
   }
 
+  if (pathname === '/api/google/disconnect' && request.method === 'POST') {
+    if (!googleReady(env)) return fail(503, 'Google sign-in is not set up yet.');
+    const body = await request.json().catch(() => ({}));
+    const grant = await unseal(typeof body.g === 'string' ? body.g : '', secret(env));
+    if (!grant || !grant.rt) return json({ ok: true });
+    const ok = await google.revoke(grant.rt).catch(() => false);
+    return ok ? json({ ok: true }) : fail(502, "Google didn't answer. Try Disconnect again in a minute.");
+  }
+
   if (pathname === '/api/google/calendars' || pathname === '/api/google/events') {
     if (!googleReady(env)) return fail(503, 'Google sign-in is not set up yet.');
     const grant = await unseal(url.searchParams.get('g') || '', secret(env));
@@ -223,6 +232,10 @@ async function route(request, env, ctx) {
       const events = await google.listEvents(token, cal, range.start, range.end);
       return json({ events: events.sort((a, b) => sortKey(a) - sortKey(b)) });
     } catch (e) {
+      if (e.status === 401) {
+        google.forget(grant.rt);
+        return fail(401, 'Google access was removed. Reconnect Google in the builder and copy your new link.');
+      }
       if (e.status === 404) return fail(404, "That calendar isn't on this Google account anymore.");
       return fail(502, "Google didn't answer. We'll try again on the next refresh.");
     }
