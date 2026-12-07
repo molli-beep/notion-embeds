@@ -216,6 +216,7 @@
     month: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M9 10v12M15 10v12"/></svg>',
     prev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
     nxt: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+    ext: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
     refresh: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>'
   };
 
@@ -262,22 +263,105 @@
     ]);
   }
 
+
+  function duration(e) {
+    var m = Math.round((endMs(e) - startMs(e)) / 60000);
+    if (m < 60) return m + ' min';
+    var h = Math.round(m / 6) / 10;
+    return (h % 1 === 0 ? h.toFixed(0) : h) + ' hr';
+  }
+  function shortClock(d) {
+    var p = parts(d);
+    if (cfg.tf === '24h') { var s = p.hour + ':' + p.minute; return s.length === 4 ? '0' + s : s; }
+    return p.hour + ':' + p.minute;
+  }
+  function relShort(ms) {
+    var m = Math.round(ms / 60000);
+    if (m <= 0) return 'now';
+    if (m < 60) return m + 'm';
+    var h = Math.floor(m / 60), r = m % 60;
+    return h + 'h' + (r ? ' ' + r + 'm' : '');
+  }
+  function sectionTitle(key) {
+    if (key === today) return 'Today';
+    if (key === addDays(today, 1)) return 'Tomorrow, ' + MON[monthOf(key)] + ' ' + dayNum(key);
+    return DOW_LONG[dow(key)] + ', ' + MON[monthOf(key)] + ' ' + dayNum(key);
+  }
+  function unRow(e, nxt, now) {
+    var past = !isAllDay(e) && endMs(e) <= now;
+    var isNext = e === nxt;
+    var live = isNext && startMs(e) <= now;
+    var bits = [];
+    if (e.cal) bits.push(e.cal);
+    if (e.location) bits.push(/^https?:/i.test(e.location) ? (e.join ? meetingName(e.join) : 'Online') : e.location.split(',')[0]);
+    else if (e.join) bits.push(meetingName(e.join));
+    bits.push(isAllDay(e) ? 'All day' : duration(e));
+    var kids = [
+      el('span', { class: 'un-time' }, [isAllDay(e) ? 'All day' : shortClock(new Date(e.start.dateTime))]),
+      el('span', { class: 'un-dot', style: 'background:' + e.color, 'aria-hidden': 'true' }),
+      el('div', { class: 'un-main' }, [
+        el('div', { class: 'un-t' }, [e.title]),
+        el('div', { class: 'un-m' }, [bits.join(' · ')]),
+        isNext ? (e.join
+          ? el('a', { class: 'un-join', href: e.join, target: '_blank', rel: 'noopener', onclick: function (ev) { ev.stopPropagation(); if (e.join === '#') ev.preventDefault(); } }, [live ? 'Join now' : 'Join in ' + relShort(startMs(e) - now)])
+          : el('div', { class: 'un-join' }, [live ? 'Happening now' : 'Starts in ' + relShort(startMs(e) - now)])) : null
+      ])
+    ];
+    return el('div', {
+      class: 'un-row' + (isNext ? ' next' : '') + (past ? ' past' : '') + (isAllDay(e) ? ' allday' : ''),
+      role: 'link', tabindex: '0', title: e.title + (e.cal ? ' — ' + e.cal : ''),
+      onclick: function () { openUrl(e.url); },
+      onkeydown: function (ev) { if (ev.key === 'Enter') openUrl(e.url); }
+    }, kids);
+  }
+  function meetingName(u) {
+    if (/zoom\.us/i.test(u)) return 'Zoom';
+    if (/meet\.google/i.test(u)) return 'Google Meet';
+    if (/teams\./i.test(u)) return 'Teams';
+    if (/webex/i.test(u)) return 'Webex';
+    if (/whereby/i.test(u)) return 'Whereby';
+    return 'Video call';
+  }
+  function nowLine(now) {
+    return el('div', { class: 'un-now', 'aria-label': 'Now, ' + clock(new Date(now), true) }, [
+      el('span', { class: 'un-time' }, [shortClock(new Date(now))]),
+      el('span', { class: 'un-nowdot', 'aria-hidden': 'true' }),
+      el('span', { class: 'un-nowline', 'aria-hidden': 'true' })
+    ]);
+  }
+  function renderUpNext(body, map, nxt) {
+    var now = Date.now(), r = viewRange(), shown = 0, limit = 12;
+    for (var i = 0; i < r.days; i++) {
+      var key = addDays(today, i);
+      var evs = map[key] || [];
+      if (i === 0) {
+        // Keep the last couple of finished events for context, then the now line.
+        var done = evs.filter(function (e) { return !isAllDay(e) && endMs(e) <= now; });
+        var rest = evs.filter(function (e) { return isAllDay(e) || endMs(e) > now; });
+        evs = done.slice(-2).concat(rest);
+        var left = rest.filter(function (e) { return !isAllDay(e); }).length;
+        var sec = el('section', { class: 'un-sec' }, [el('div', { class: 'un-h' }, [el('span', null, ['Today']), el('span', { class: 'un-c' }, [left ? left + ' left' : 'All done'])])]);
+        var placed = false;
+        evs.forEach(function (e) {
+          if (!placed && !isAllDay(e) && startMs(e) > now) { sec.appendChild(nowLine(now)); placed = true; }
+          sec.appendChild(unRow(e, nxt, now)); shown++;
+        });
+        if (!placed) sec.appendChild(nowLine(now));
+        if (!rest.length) sec.appendChild(el('div', { class: 'un-empty' }, ['Nothing else today']));
+        body.appendChild(sec);
+        continue;
+      }
+      if (!evs.length) continue;
+      if (shown >= limit) { body.appendChild(el('div', { class: 'more' }, ['More coming up. Switch to Week or Month to see it all.'])); break; }
+      var s2 = el('section', { class: 'un-sec' }, [el('div', { class: 'un-h' }, [el('span', null, [sectionTitle(key)]), el('span', { class: 'un-c' }, [evs.length + (evs.length === 1 ? ' event' : ' events')])])]);
+      evs.forEach(function (e) { s2.appendChild(unRow(e, nxt, now)); shown++; });
+      body.appendChild(s2);
+    }
+  }
+
   function renderAgenda(body) {
     var map = byDay(), nxt = nextEvent(), r = viewRange();
-    if (state.view === 'next') {
-      var shown = 0, limit = 14;
-      for (var i = 0; i < r.days; i++) {
-        var key = addDays(today, i);
-        var evs = (map[key] || []);
-        if (i === 0) evs = evs.filter(function (e) { return isAllDay(e) || endMs(e) > Date.now() - 3 * 3600000; });
-        if (!evs.length && i > 1) continue;
-        if (shown >= limit && evs.length) { body.appendChild(el('div', { class: 'more' }, ['More coming up. Switch to Week or Month to see it all.'])); break; }
-        body.appendChild(dayHeader(key));
-        if (!evs.length) body.appendChild(el('div', { class: 'empty' }, ['Nothing scheduled']));
-        evs.forEach(function (e) { body.appendChild(eventRow(e, nxt)); shown++; });
-      }
-      return;
-    }
+    if (state.view === 'next') return renderUpNext(body, map, nxt);
     for (var d = 0; d < r.days; d++) {
       var k = addDays(r.start, d);
       body.appendChild(dayHeader(k));
@@ -360,25 +444,30 @@
 
     root.innerHTML = '';
     root.classList.toggle('compact', root.clientWidth < 440);
-    root.classList.toggle('mid', root.clientWidth < 640);
 
-    var bar = el('div', { class: 'bar', role: 'toolbar', 'aria-label': 'Calendar views' });
-    C.VIEWS.forEach(function (v) {
-      if (v.v === '2week' && root.clientWidth < 360) return;
-      bar.appendChild(el('button', {
-        class: 'tab', type: 'button', 'aria-pressed': String(state.view === v.v), title: v.label,
-        onclick: function () { if (state.view === v.v) return; state.view = v.v; state.cursor = v.v === 'month' ? today.slice(0, 8) + '01' : today; state._scrollToToday = true; load(); }
-      }, [el('span', { html: ICON[v.v] }), el('span', { class: 'lbl' }, [v.label])]));
-    });
-    if (state.view !== 'next') {
-      bar.appendChild(el('div', { class: 'nav' }, [
-        el('span', { class: 'range' }, [rangeLabel()]),
+    var keySrc = cfg.demo && !sources.length ? demoSources : sources;
+    var tzShort = (C.ZONES.filter(function (z) { return z.v === cfg.tz; })[0] || {}).short || (TZ || Intl.DateTimeFormat().resolvedOptions().timeZone).split('/').pop().replace(/_/g, ' ');
+    var head = el('div', { class: 'hd' }, [
+      el('div', { class: 'hd-text' }, [
+        el('div', { class: 'hd-date' }, [state.view === 'next' ? DOW_LONG[dow(today)] + ', ' + MON_LONG[monthOf(today)] + ' ' + dayNum(today) : rangeLabel()]),
+        el('div', { class: 'hd-sub', title: keySrc.map(function (s) { return s.name; }).join(', ') }, [tzShort + ' · ' + keySrc.length + (keySrc.length === 1 ? ' calendar' : ' calendars')])
+      ]),
+      state.view !== 'next' ? el('div', { class: 'nav' }, [
         el('button', { class: 'btn-today', type: 'button', onclick: function () { state.cursor = state.view === 'month' ? today.slice(0, 8) + '01' : today; load(); } }, ['Today']),
         el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Previous', html: ICON.prev, onclick: function () { step(-1); } }),
         el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Next', html: ICON.nxt, onclick: function () { step(1); } })
-      ]));
-    }
-    root.appendChild(bar);
+      ]) : null
+    ]);
+    root.appendChild(head);
+    var seg = el('div', { class: 'seg', role: 'tablist', 'aria-label': 'Calendar views' });
+    C.VIEWS.forEach(function (v) {
+      if (v.v === '2week' && root.clientWidth < 380) return;
+      seg.appendChild(el('button', {
+        class: 'seg-b', type: 'button', role: 'tab', 'aria-selected': String(state.view === v.v),
+        onclick: function () { if (state.view === v.v) return; state.view = v.v; state.cursor = v.v === 'month' ? today.slice(0, 8) + '01' : today; state._scrollToToday = true; load(); }
+      }, [v.label]));
+    });
+    root.appendChild(seg);
 
     var body = el('div', { class: 'body' });
     if (state.loading && !state.syncedAt) {
@@ -387,19 +476,13 @@
     else renderAgenda(body);
     root.appendChild(body);
 
-    var keySrc = cfg.demo && !sources.length ? demoSources : sources;
-    var tzShort = (C.ZONES.filter(function (z) { return z.v === cfg.tz; })[0] || {}).short || (TZ || Intl.DateTimeFormat().resolvedOptions().timeZone).split('/').pop().replace(/_/g, ' ');
-    var keys = el('span', { class: 'keys', 'aria-hidden': 'true' });
-    keySrc.slice(0, 6).forEach(function (s) { keys.appendChild(el('span', { style: 'background:' + s.color, title: s.name })); });
     var foot = el('div', { class: 'foot' }, [
-      keys,
-      el('span', { title: keySrc.map(function (s) { return s.name; }).join(', ') }, [keySrc.length + (keySrc.length === 1 ? ' calendar' : ' calendars') + ' · ' + tzShort]),
+      el('span', null, [state.syncedAt ? syncedText().replace('Synced', 'Updated') : 'Updating…']),
       state.errors.length ? el('span', { class: 'warn', title: state.errors.map(function (x) { return x.source.name + ': ' + x.error.message; }).join('\n') }, [state.errors.length === 1 ? state.errors[0].source.name + " didn't load" : state.errors.length + " calendars didn't load"]) : null,
-      el('span', { class: 'sync' }, [syncedText(), el('button', {
-        class: 'icon-btn', type: 'button', 'aria-label': 'Refresh', title: 'Refresh',
-        html: ICON.refresh.replace('<svg', '<svg class="' + (state.loading ? 'spin' : '') + '"'),
-        onclick: function () { load(true); }
-      })])
+      el('span', { class: 'foot-r' }, [
+        el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Refresh', title: 'Refresh', html: ICON.refresh.replace('<svg', '<svg class="' + (state.loading ? 'spin' : '') + '"'), onclick: function () { load(true); } }),
+        el('a', { class: 'icon-btn', href: 'https://calendar.google.com/calendar/r', target: '_blank', rel: 'noopener', 'aria-label': 'Open Google Calendar', title: 'Open Google Calendar', html: ICON.ext })
+      ])
     ]);
     root.appendChild(foot);
   }

@@ -14,11 +14,11 @@
     { v: 'month', label: 'Month' }
   ];
   var ZONES = [
-    { v: 'America/New_York', label: 'Eastern (EST)', short: 'EST' },
-    { v: 'America/Chicago', label: 'Central (CST)', short: 'CST' },
-    { v: 'America/Denver', label: 'Mountain (MST)', short: 'MST' },
-    { v: 'America/Phoenix', label: 'Arizona (MST)', short: 'AZ' },
-    { v: 'America/Los_Angeles', label: 'Pacific (PST)', short: 'PST' },
+    { v: 'America/New_York', label: 'Eastern (EST)', short: 'ET' },
+    { v: 'America/Chicago', label: 'Central (CST)', short: 'CT' },
+    { v: 'America/Denver', label: 'Mountain (MST)', short: 'MT' },
+    { v: 'America/Phoenix', label: 'Arizona (MST)', short: 'MT' },
+    { v: 'America/Los_Angeles', label: 'Pacific (PST)', short: 'PT' },
     { v: 'America/Anchorage', label: 'Alaska', short: 'AKST' },
     { v: 'Pacific/Honolulu', label: 'Hawaii', short: 'HST' },
     { v: 'Europe/London', label: 'London', short: 'London' },
