@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calendar widget builder · Shortcut Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="builder.css">
+</head>
+<body>
+<header class="header">
+  <div class="wrap header__inner">
+    <a href="https://shop.virtuallymolli.com/" class="brand">
+      <svg viewBox="-1 -1 102 102" width="45" height="45" role="img" aria-label="Shortcut Shop" style="flex:none"><path d="M17.8 8.8 C11.8 9.8 5.0 16.8 5.0 30.0 L5.0 80.0 A16 16 0 0 0 21.0 96.0 L79.0 96.0 A16 16 0 0 0 95.0 80.0 L95.0 30.0 C95.0 16.8 88.2 9.8 82.2 8.8 Z" fill="#fbeec6" stroke="#2e2e2e" stroke-width="3" stroke-linejoin="round"/><path d="M17.8 66.2 L9.7 91.3 A16 16 0 0 0 21.0 96.0 L79.0 96.0 A16 16 0 0 0 90.3 91.3 L82.2 66.2 Z" fill="#e3b95c" stroke="#2e2e2e" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="5" width="72" height="65" rx="13" fill="#f3d488" stroke="#2e2e2e" stroke-width="3"/><g transform="translate(29 16.5) scale(1.75)" fill="none" stroke="#2e2e2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></g></svg>
+      <span class="brand__text">
+        <span class="wordmark">shortcut <span class="wordmark__shop">shop</span><span class="wordmark__dot" aria-hidden="true"></span></span>
+        <span class="endorse">a <img src="logo-vm.png" alt="Virtually Molli"> brand</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Shop">
+      <a href="https://shop.virtuallymolli.com/all">Shop</a>
+      <a class="key key--sm" href="https://shop.virtuallymolli.com/library">Your library</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap page">
+  <p class="back"><a id="back" href="https://shop.virtuallymolli.com/library">← Back to library</a></p>
+  <section id="gate" class="panel gate" hidden>
+    <div id="gate-shop" hidden>
+      <h2 class="h2" id="gate-shop-h">Sign in to the Shortcut Shop</h2>
+      <p class="help" id="gate-shop-p">The builder opens for anyone who has the calendar widget in their library.</p>
+      <p class="row"><a id="gate-shop-btn" class="key key--mauve" href="https://shop.virtuallymolli.com/library">Go to my library</a></p>
+    </div>
+    <div id="gate-code" hidden>
+      <h2 class="h2">Enter your access code</h2>
+      <p class="help">You'll find it in your Shortcut Shop library, on the calendar widget's "Start here" page.</p>
+      <form id="gate-form" class="row">
+        <label class="sr" for="code">Access code</label>
+        <input id="code" class="input mono" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123XYZ0" required>
+        <button class="key key--mauve" type="submit">Unlock</button>
+      </form>
+      <p id="gate-err" class="err" role="alert"></p>
+    </div>
+  </section>
+
+  <div id="app" class="layout" hidden>
+    <section class="preview-wrap" aria-label="Preview">
+      <div class="notion">
+        <div class="notion-top"><span class="crumb">notion.so / Your page</span><span class="badge">Live preview</span></div>
+        <div id="stage" class="stage">
+          <iframe id="preview" title="Calendar widget preview" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <div class="settings">
+      <section class="panel">
+        <h2 class="h2">Calendars</h2>
+        <div id="google-box"></div>
+        <div class="sub">Public calendar links</div>
+        <ul id="ics-list" class="cal-list"></ul>
+        <form id="ics-form" class="ics-form">
+          <label class="lbl" for="ics-name">Name</label>
+          <input id="ics-name" class="input" placeholder="Team calendar" maxlength="40">
+          <label class="lbl" for="ics-url">Public Google Calendar or .ics link</label>
+          <input id="ics-url" class="input mono" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" required>
+          <button class="key key--sm" type="submit">Add calendar</button>
+          <p id="ics-err" class="err" role="alert"></p>
+        </form>
+        <p class="howto"><button type="button" id="howto-open" class="linkish">Where do I find a calendar link?</button> Works for Outlook and iCloud too.</p>
+      </section>
+
+      <section class="panel">
+        <h2 class="h2">Look</h2>
+        <div class="field"><div class="lbl">Accent</div><div id="accents" class="pills"></div></div>
+        <div class="field"><div class="lbl">Opens on</div><div id="views" class="pills"></div></div>
+        <div class="field"><div class="lbl">Background</div><div id="bgs" class="pills"></div></div>
+        <div class="field"><div class="lbl">Notion theme</div><div id="themes" class="pills"></div></div>
+        <div class="field"><div class="lbl">Event titles</div><div id="fonts" class="pills"></div></div>
+        <div class="field"><div class="lbl">Time</div><div id="tfs" class="pills"></div></div>
+        <div class="field"><div class="lbl" id="tz-lbl">Time zone</div>
+          <select id="tz" class="sr" tabindex="-1" aria-hidden="true"></select>
+          <div class="dd">
+            <button type="button" id="tz-btn" class="input dd__btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tz-lbl tz-btn"></button>
+            <ul id="tz-list" class="dd__list" role="listbox" aria-labelledby="tz-lbl" tabindex="-1" hidden></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel link-card">
+        <h2 class="h2 mauve">Your embed link</h2>
+        <p class="help">Paste this into a Notion /embed block.</p>
+        <div class="row">
+          <input id="embed" class="input mono" readonly aria-label="Embed link">
+          <button id="copy" class="key key--mauve" type="button">Copy link</button>
+        </div>
+        <p class="howto"><button type="button" id="steps-open" class="linkish">How do I add it to Notion?</button></p>
+        <p class="help small">Anyone who has this link can see the calendars in it, so paste it where you'd share your schedule.</p>
+      </section>
+    </div>
+  </div>
+
+  <dialog id="steps" class="modal steps" aria-labelledby="steps-h">
+    <div class="modal__head">
+      <h2 class="h2" id="steps-h">Add it to Notion</h2>
+      <button type="button" class="modal__x" id="steps-close" aria-label="Close">Close</button>
+    </div>
+    <ol>
+      <li><span class="n">1</span><div><strong>Copy your link</strong><p>It saves your calendars and the look you picked.</p></div></li>
+      <li><span class="n">2</span><div><strong>Type /embed in Notion</strong><p>Paste the link and choose "Embed link."</p></div></li>
+      <li><span class="n">3</span><div><strong>Drag it to size</strong><p>Pull the bottom edge until it fits your page. About 600px tall works well.</p></div></li>
+    </ol>
+  </dialog>
+</main>
+  <dialog id="howto" class="modal" aria-labelledby="howto-h">
+    <div class="modal__head">
+      <h2 class="h2" id="howto-h">Find your calendar link</h2>
+      <button type="button" class="modal__x" id="howto-close" aria-label="Close">Close</button>
+    </div>
+    <p class="help">Paste the link into the box under "Public calendar links." The builder encrypts it, so it never shows in your embed link. Anyone who has the link itself can read that calendar, so keep it to yourself.</p>
+    <div class="tabs" role="tablist" aria-label="Calendar app">
+      <button type="button" role="tab" id="tab-google" aria-controls="how-google" aria-selected="true"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Google</button>
+      <button type="button" role="tab" id="tab-outlook" aria-controls="how-outlook" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="4" width="13" height="16" rx="2" fill="#28a8ea"/><path d="M9 11l6.5 4L22 11v7a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z" fill="#0078d4"/><rect x="2" y="6.5" width="11" height="11" rx="2" fill="#0a64ad"/><ellipse cx="7.5" cy="12" rx="2.6" ry="3.1" fill="none" stroke="#fff" stroke-width="1.6"/></svg>Outlook</button>
+      <button type="button" role="tab" id="tab-icloud" aria-controls="how-icloud" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#2e2e2e" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.8zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>iCloud</button>
+    </div>
+    <div role="tabpanel" id="how-google" aria-labelledby="tab-google" class="tabpanel">
+      <ol class="steps-list">
+        <li>Open Google Calendar on a computer and go to Settings.</li>
+        <li>Under "Settings for my calendars," click the calendar.</li>
+        <li>Scroll to "Integrate calendar" and copy the <strong>Secret address in iCal format</strong>.</li>
+      </ol>
+      <p class="help small">Signed in with Google above? You don't need this for those calendars.</p>
+    </div>
+    <div role="tabpanel" id="how-outlook" aria-labelledby="tab-outlook" class="tabpanel" hidden>
+      <ol class="steps-list">
+        <li>Open Outlook on the web (outlook.com or outlook.office.com) and go to Settings, then Calendar, then Shared calendars.</li>
+        <li>Under "Publish a calendar," pick the calendar and choose "Can view all details."</li>
+        <li>Click Publish, then copy the <strong>ICS</strong> link.</li>
+      </ol>
+    </div>
+    <div role="tabpanel" id="how-icloud" aria-labelledby="tab-icloud" class="tabpanel" hidden>
+      <ol class="steps-list">
+        <li>On iPhone: open Calendar, tap Calendars, then the info button next to the calendar. Turn on <strong>Public Calendar</strong> and tap Share Link to copy it.</li>
+        <li>On a Mac: in Calendar, right-click the calendar, choose Share Calendar, tick <strong>Public Calendar</strong> and copy the link.</li>
+        <li>The link starts with webcal://. Paste it as it is.</li>
+      </ol>
+    </div>
+  </dialog>
+<script src="shared.js"></script>
+<script src="builder.js"></script>
+</body>
+</html>
