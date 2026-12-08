@@ -39,3 +39,44 @@ worker.customBlock("taskReview", {
 		{ action: "page.update", resource: "data_source:drafts" },
 	],
 })
+
+// Today's agenda: what's due today, what's overdue, and which active projects
+// are slipping. Bind "tasks" to My Task Tracker and "projects" to Projects.
+worker.customBlock("agenda", {
+	version: 1,
+	name: "Agenda",
+	description: "Today's tasks, overdue work and projects that need attention",
+	icon: { type: "emoji", emoji: "🌟" },
+	slashCommand: "agenda",
+	path: "./blocks/agenda",
+	command: "npx vite build",
+	output: "dist",
+	dataSources: {
+		tasks: {
+			name: "My Task Tracker",
+			description: "Your tasks",
+			properties: {
+				name: { name: "Task name", type: "title" },
+				status: { name: "Status", type: "status" },
+				due: { name: "Due date", type: "date" },
+				owner: { name: "Owner", type: "select" },
+				project: { name: "Related Project", type: "relation" },
+			},
+		},
+		projects: {
+			name: "Projects",
+			description: "Your projects",
+			properties: {
+				name: { name: "Project Name", type: "title" },
+				status: { name: "Status", type: "status" },
+				due: { name: "Due Date", type: "date" },
+				nextStep: { name: "Next step", type: "rich_text" },
+			},
+		},
+	},
+	grants: [
+		{ action: "page.read", resource: "data_source:tasks" },
+		{ action: "page.update", resource: "data_source:tasks" },
+		{ action: "page.read", resource: "data_source:projects" },
+	],
+})
