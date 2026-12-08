@@ -58,3 +58,58 @@ worker.customBlock("menu", {
 	pages: menuLinks,
 	grants: [{ action: "page.read", resource: "pages" }],
 })
+
+// VM OS as one full-screen page for phone use: Today (tasks due today,
+// overdue, slipping projects), Inbox (approve or skip task drafts) and Menu.
+// Make it as a custom page with `ntn workers customblocks make --key os`.
+worker.customBlock("os", {
+	version: 1,
+	name: "VM OS",
+	description: "Your OS on one page: today's tasks, the task inbox and your menu",
+	icon: { type: "emoji", emoji: "📱" },
+	slashCommand: "vm-os",
+	path: "./blocks/os",
+	command: "npx vite build",
+	output: "dist",
+	dataSources: {
+		tasks: {
+			name: "My Task Tracker",
+			description: "Your tasks",
+			properties: {
+				name: { name: "Task name", type: "title" },
+				status: { name: "Status", type: "status" },
+				due: { name: "Due date", type: "date" },
+				owner: { name: "Owner", type: "select" },
+				project: { name: "Related Project", type: "relation" },
+			},
+		},
+		projects: {
+			name: "Projects",
+			description: "Your projects",
+			properties: {
+				name: { name: "Project Name", type: "title" },
+				status: { name: "Status", type: "status" },
+				due: { name: "Due Date", type: "date" },
+			},
+		},
+		drafts: {
+			name: "Task Drafts",
+			description: "Drafted tasks waiting for review",
+			properties: {
+				task: { name: "Task", type: "title" },
+				status: { name: "Status", type: "select" },
+				goesTo: { name: "Goes To", type: "select" },
+				client: { name: "Client", type: "rich_text" },
+				due: { name: "Due", type: "date" },
+				source: { name: "Source", type: "select" },
+				created: { name: "Created", type: "created_time" },
+			},
+		},
+	},
+	grants: [
+		{ action: "page.read", resource: ["data_source:tasks", "data_source:projects", "data_source:drafts"] },
+		// The menu opens your OS pages by ID.
+		{ action: "page.read", resource: "workspace" },
+		{ action: "page.update", resource: ["data_source:tasks", "data_source:drafts"] },
+	],
+})
