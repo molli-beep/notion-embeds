@@ -40,43 +40,21 @@ worker.customBlock("taskReview", {
 	],
 })
 
-// Today's agenda: what's due today, what's overdue, and which active projects
-// are slipping. Bind "tasks" to My Task Tracker and "projects" to Projects.
-worker.customBlock("agenda", {
+// Navigation menu: bind up to eight pages and it lists them with their own
+// icons and titles. Each copy of the block can point at different pages.
+const menuLinks = Object.fromEntries(
+	Array.from({ length: 8 }, (_, i) => [`link${i + 1}`, { name: `Link ${i + 1}` }]),
+)
+
+worker.customBlock("menu", {
 	version: 1,
-	name: "Agenda",
-	description: "Today's tasks, overdue work and projects that need attention",
-	icon: { type: "emoji", emoji: "🌟" },
-	slashCommand: "agenda",
-	path: "./blocks/agenda",
+	name: "Menu",
+	description: "A menu of links to your pages, with their icons",
+	icon: { type: "emoji", emoji: "🧭" },
+	slashCommand: "menu",
+	path: "./blocks/menu",
 	command: "npx vite build",
 	output: "dist",
-	dataSources: {
-		tasks: {
-			name: "My Task Tracker",
-			description: "Your tasks",
-			properties: {
-				name: { name: "Task name", type: "title" },
-				status: { name: "Status", type: "status" },
-				due: { name: "Due date", type: "date" },
-				owner: { name: "Owner", type: "select" },
-				project: { name: "Related Project", type: "relation" },
-			},
-		},
-		projects: {
-			name: "Projects",
-			description: "Your projects",
-			properties: {
-				name: { name: "Project Name", type: "title" },
-				status: { name: "Status", type: "status" },
-				due: { name: "Due Date", type: "date" },
-				nextStep: { name: "Next step", type: "rich_text" },
-			},
-		},
-	},
-	grants: [
-		{ action: "page.read", resource: "data_source:tasks" },
-		{ action: "page.update", resource: "data_source:tasks" },
-		{ action: "page.read", resource: "data_source:projects" },
-	],
+	pages: menuLinks,
+	grants: [{ action: "page.read", resource: "pages" }],
 })
