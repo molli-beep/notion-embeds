@@ -1,0 +1,38 @@
+/* Sits on the page like native Notion: no frame, no background. */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+
+#root {
+	font-family: var(--font-family-sans, ui-sans-serif, -apple-system, "Segoe UI", sans-serif);
+	font-size: 15px;
+	line-height: 1.5;
+	color: var(--content-primary, #37352f);
+}
+
+.menu ul { list-style: none; margin: 0; padding: 0; }
+
+.link {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	text-align: left;
+	font: inherit;
+	font-weight: 600;
+	color: #c14c8a;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	padding: 4px 6px;
+	cursor: pointer;
+}
+.link:hover { background: var(--bg-hover, rgba(55, 53, 47, 0.06)); }
+
+.icon { width: 20px; height: 20px; flex-shrink: 0; display: grid; place-items: center; font-size: 17px; object-fit: contain; }
+.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (prefers-color-scheme: dark) { .link { color: #d15796; } }
+.note { margin: 6px 0; color: var(--content-secondary, rgba(55, 53, 47, 0.65)); }
+
+button:focus-visible { outline: 2px solid #9b5b5c; outline-offset: 2px; }

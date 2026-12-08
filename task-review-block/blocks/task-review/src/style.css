@@ -1,0 +1,104 @@
+/* Sits on the page like a native Notion list: no frame, no background, full width. */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+
+#root {
+	font-family: var(--font-family-sans, ui-sans-serif, -apple-system, "Segoe UI", sans-serif);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--content-primary, #37352f);
+}
+
+.review { width: 100%; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--border-primary, rgba(55, 53, 47, 0.09));
+}
+.row:last-child { border-bottom: 0; }
+
+.task {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	text-align: left;
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	padding: 4px 6px;
+	margin-left: -6px;
+	cursor: pointer;
+}
+.task:hover { background: var(--bg-hover, rgba(55, 53, 47, 0.06)); }
+
+.name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.meta {
+	display: flex;
+	gap: 8px;
+	font-size: 12px;
+	color: var(--content-secondary, rgba(55, 53, 47, 0.65));
+}
+.due.late { color: var(--vm-mauve, #9b5b5c); font-weight: 500; }
+
+.actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.btn {
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	border-radius: 5px;
+	padding: 4px 10px;
+	cursor: pointer;
+	border: 1px solid transparent;
+}
+.approve { background: #9b5b5c; color: #fff; }
+.approve:hover { background: #864e4f; }
+.skip {
+	background: transparent;
+	color: var(--content-secondary, rgba(55, 53, 47, 0.65));
+	border-color: var(--border-primary, rgba(55, 53, 47, 0.16));
+}
+.skip:hover { background: var(--bg-hover, rgba(55, 53, 47, 0.06)); }
+
+.note { margin: 6px 0; color: var(--content-secondary, rgba(55, 53, 47, 0.65)); }
+
+.toast {
+	position: sticky;
+	bottom: 6px;
+	margin-top: 8px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	font-size: 13px;
+	background: var(--content-primary, #37352f);
+	color: var(--bg-base, #fff);
+	border-radius: 6px;
+	padding: 7px 10px;
+}
+.toast span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button {
+	font: inherit;
+	font-weight: 600;
+	color: inherit;
+	background: none;
+	border: 0;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+button:focus-visible { outline: 2px solid #9b5b5c; outline-offset: 2px; }
+
+@media (max-width: 420px) {
+	.row { flex-wrap: wrap; }
+	.actions { width: 100%; justify-content: flex-end; }
+}
