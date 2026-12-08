@@ -1,12 +1,12 @@
 # Task review (Notion custom block)
 
-A nicer approval view for the **Task Drafts** database in Virtually Molli OS. It shows each
-proposed task as a card, lets you fix Goes To, client, project, owner, effort and due date in
-place, and has Approve, Needs fix and Skip buttons with an Undo.
+A simple approval list for the **Task Drafts** database in Virtually Molli OS. It shows each
+proposed task on one line with where it came from, where it goes and when it's due, plus
+**Approve** and **Skip** buttons (with Undo). Click a task to open the draft in a side peek. It has
+no frame or background, so it fills the block like a native Notion list.
 
-Approve sets **Status** to `Approved`, the same value the database's Approved button sets, so the
-automation that moves approved drafts into Moxie or My Task Tracker keeps working. For Moxie
-tasks, Approve stays off until the client and Moxie project names are filled in.
+Approve sets **Status** to `Approved` and Skip sets it to `Skipped`, the same values the database's
+buttons set, so the automation that moves approved drafts keeps working.
 
 ## Deploy (on the Mac)
 

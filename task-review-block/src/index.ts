@@ -8,7 +8,7 @@ export default worker
 worker.customBlock("taskReview", {
 	version: 1,
 	name: "Task review",
-	description: "Review task drafts from meetings and ClickUp, then approve, fix or skip them",
+	description: "Review task drafts from meetings and ClickUp, then approve or skip them",
 	icon: { type: "emoji", emoji: "✅" },
 	slashCommand: "task-review",
 	path: "./blocks/task-review",
@@ -37,7 +37,5 @@ worker.customBlock("taskReview", {
 	grants: [
 		{ action: "page.read", resource: "data_source:drafts" },
 		{ action: "page.update", resource: "data_source:drafts" },
-		// Lets the "Open in ClickUp" link ask to open the original task.
-		{ action: "network.fetch", resource: "https://app.clickup.com" },
 	],
 })

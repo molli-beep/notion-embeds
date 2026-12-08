@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Notion custom block: a nicer approval view for the Task Drafts database",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "ntn workers customblocks dev",
     "deploy": "ntn workers deploy",
@@ -15,8 +17,6 @@
     "@notionhq/workers": "^0.9.14"
   },
   "devDependencies": {
-    "@fontsource/figtree": "^5.2.0",
-    "@fontsource/montserrat": "^5.2.0",
     "@notionhq/custom-blocks": "^0.10.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
