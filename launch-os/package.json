@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "ntn workers customblocks dev",
     "deploy": "ntn workers deploy",
-    "build": "for b in launch launches goals marketing; do (cd blocks/$b && vite build) || exit 1; done",
+    "build": "tsc -p tsconfig.worker.json",
+    "build:blocks": "for b in launch launches goals marketing; do (cd blocks/$b && vite build) || exit 1; done",
     "typecheck": "for b in launch launches goals marketing; do tsc --noEmit -p blocks/$b || exit 1; done",
     "preview": "vite --config preview/vite.config.ts"
   },

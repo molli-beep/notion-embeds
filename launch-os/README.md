@@ -14,7 +14,7 @@ Four Notion custom blocks in one Worker (`launch-os`). Every block reads and wri
 ```sh
 cd launch-os
 npm install
-npm run typecheck && npm run build
+npm run typecheck && npm run build && npm run build:blocks
 ntn workers deploy --name launch-os
 ```
 
