@@ -13,55 +13,42 @@ It's two steps, so it runs on Zapier's free plan.
 - Set up the block first with the Notion AI prompt, so your Meetings database already exists.
 - Have a real meeting coming up on your calendar. Zapier uses it as the test sample, and it's much easier to check the result with real details in it.
 
-## Step 1: copy the template
+## Step 1: open the template
 
-1. Open the template link and click the button to use the template.
-2. Sign in to Zapier, or make a free account.
+Open the template link and click **Try it**. Sign in to Zapier, or make a free account. Zapier opens a short guided setup with four parts: Getting started, Connect your apps, Fields and Review.
 
-You'll land in the Zap editor with both steps already in place.
+## Step 2: connect your apps
 
-## Step 2: connect Google Calendar
+Click **Select** next to each app:
 
-1. Click the **Google Calendar: New Event** step.
-2. Under **Account**, connect the Google account your client meetings are booked on.
-3. Under **Calendar**, pick the calendar those meetings land on.
-4. Click **Test trigger** and pick an upcoming meeting as the sample.
+- **Google Calendar:** the Google account your client meetings are booked on.
+- **Notion:** your Notion workspace. When Notion asks which pages Zapier can see, include the page your Meetings database lives on.
 
-Want only some meetings in the block (client calls, and not your dentist appointment)? Change the trigger to **New Event Matching Search** and add a word your client meetings always have in the title, like the name of your booking type. That's how you filter on the free plan, since filter steps need a paid plan.
+## Step 3: pick your database
 
-## Step 3: connect Notion
-
-1. Click the **Notion: Create Data Source Item** step.
-2. Under **Account**, connect your Notion workspace. When Notion asks which pages Zapier can see, include the page your Meetings database lives on.
-3. Under **Data Source**, pick your Meetings database.
-
-If your database doesn't show up in the list, open the database page in Notion, click **•••** at the top right, then **Connections**, and add **Zapier**. Then go back and refresh the list.
-
-## Step 4: check the field mapping
-
-The template maps these for you. Once you pick your database, check that each one is still filled in:
+Under **Fields**, open **Create Data Source Item in Notion** and pick your Meetings database under **Data Source**. Everything else is already mapped for you:
 
 | Notion property | Comes from Google Calendar |
 | --- | --- |
 | Meeting | Summary (the event title) |
-| Include time with date fields | True |
-| When: start | Start: Date Time |
-| When: end | End: Date Time |
+| When | Start and End date and time |
 | Join link | Hangout Link (the Google Meet link) |
 | Attendees | Attendee Emails |
 | Agenda | Description |
 
-If a field came up empty, click the **+** next to it and pick the matching item from the list.
+If your database doesn't show up in the list, open the database page in Notion, click **•••** at the top right, then **Connections**, and add **Zapier**. Then come back and refresh the list.
 
-Using Zoom instead of Google Meet? Map **Join link** to **Location**, since that's where most Zoom scheduling tools put the link.
+Also check **New Event in Google Calendar** and make sure the calendar is the one your client meetings land on.
 
-## Step 5: test and turn it on
+## Step 4: publish
 
-1. Click **Test step**. Zapier adds your sample meeting to the Meetings database.
-2. Open the database in Notion and check the new row: title, date and time, join link.
-3. Back in Zapier, click **Publish**.
+Click **Next**, then **Publish Zap** on the Review screen.
 
-From now on, new meetings show up in Notion on their own. On the free plan, Zapier checks for new events every 15 minutes, so give it a few minutes.
+From now on, new meetings show up in Notion on their own. On the free plan, Zapier checks for new events every 15 minutes, so give it a few minutes after you book something. To check it's working, add a test event to your calendar and watch for the row in Notion.
+
+Using Zoom instead of Google Meet? After publishing, open the Zap, click the Notion step and map **Join link** to **Location**, since that's where most Zoom scheduling tools put the link.
+
+Want only some meetings in the block (client calls, and not your dentist appointment)? Open the Zap, change the trigger to **New Event Matching Search** and add a word your client meetings always have in the title, like the name of your booking type. That's how you filter on the free plan, since filter steps need a paid plan.
 
 ## Good to know
 
