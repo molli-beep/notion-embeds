@@ -1,7 +1,7 @@
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
 import { openPage } from "@notionhq/custom-blocks/navigation"
 import { createPage, type NotionPageData, type NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
-import { useQuerySubscription } from "@notionhq/custom-blocks/react"
+import { useCachedQuery } from "../../../shared/cache"
 import { useMemo, useState, type ReactElement } from "react"
 import { isoDay, multiOf, nameOf, pageKey, spanOf, textOf, today, writeDate, writeMulti, writeStatusValue, writeTitle } from "../../../shared/lib"
 import { addTask, useFlash } from "../../../shared/tasks"
@@ -48,7 +48,7 @@ function statusOf(name: string | null, day: string, todayKey: string): S {
 const pad = (n: number) => String(n).padStart(2, "0")
 const monthName = (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" })
 
-function useMonth(source: Source, from: string, to: string) {
+function useMonth(source: Source, name: string, from: string, to: string) {
 	const query = useMemo(
 		() =>
 			source.createQuery({
@@ -57,7 +57,7 @@ function useMonth(source: Source, from: string, to: string) {
 			}),
 		[source, from, to],
 	)
-	return useQuerySubscription(query, { limit: 300 })
+	return useCachedQuery(source, query, `month-${name}-${from}`, { limit: 200 })
 }
 
 const GLYPH: Record<S, ReactElement | null> = {
@@ -104,9 +104,9 @@ export function App() {
 	const from = isoDay(gridStart)
 	const to = isoDay(gridEnd)
 
-	const s = useMonth(social, from, to)
-	const e = useMonth(email, from, to)
-	const b = useMonth(blog, from, to)
+	const s = useMonth(social, "social", from, to)
+	const e = useMonth(email, "email", from, to)
+	const b = useMonth(blog, "blog", from, to)
 
 	const posts: Post[] = useMemo(() => {
 		const make = (kind: Post["kind"], channelOf: (data: NotionPageData) => string) => (item: { page: Post["page"]; data: NotionPageData }) => {

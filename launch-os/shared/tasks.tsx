@@ -2,7 +2,7 @@ import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
 import { openPage } from "@notionhq/custom-blocks/navigation"
 import { createPage, type NotionPageData, type NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { useQuerySubscription } from "@notionhq/custom-blocks/react"
-import { useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
 	isDone,
 	nameOf,
@@ -67,7 +67,7 @@ function useSubtasksOf(parentId: string) {
 			}),
 		[parentId],
 	)
-	const result = useQuerySubscription(query, { limit: 100 })
+	const result = useQuerySubscription(query, { limit: 50 })
 	return useMemo(() => result.items.map(toTask), [result.items])
 }
 
@@ -216,22 +216,15 @@ type RowProps = {
 	childDefaults?: Partial<Parameters<typeof addTask>[0]>
 }
 
-export function TaskRow(props: RowProps) {
-	return props.task.subIds.length > 0 ? <RowWithSubs {...props} /> : <Row {...props} subs={[]} />
-}
-
-function RowWithSubs(props: RowProps) {
-	const subs = useSubtasksOf(props.task.id)
-	return <Row {...props} subs={subs} />
-}
-
-function Row({ task, subs, done, toggle, flash, extra, childDefaults }: RowProps & { subs: Task[] }) {
+// Subtasks load only when a task is opened, so a page with many tasks
+// opens one live query per expanded task instead of one per task.
+export function TaskRow({ task, done, toggle, flash, extra, childDefaults }: RowProps) {
 	const [open, setOpen] = useState(false)
+	const [seen, setSeen] = useState<{ done: number; total: number } | null>(null)
 	const isDoneNow = done(task)
 	const overdue = !isDoneNow && task.due && task.due.start.getTime() < today().getTime()
-	const subList = subs
-	const subDone = subList.filter(done).length
-	const subCount = Math.max(task.subIds.length, subList.length)
+	const subCount = Math.max(task.subIds.length, seen?.total ?? 0)
+	const badge = subCount ? (seen ? `${seen.done}/${subCount}` : `${subCount}`) : "+"
 	return (
 		<li className={isDoneNow ? "task done" : "task"}>
 			<div className="taskline">
@@ -245,41 +238,66 @@ function Row({ task, subs, done, toggle, flash, extra, childDefaults }: RowProps
 					className={subCount ? "subs has" : "subs"}
 					onClick={() => setOpen(!open)}
 					aria-expanded={open}
-					title={subCount ? "Show subtasks" : "Add subtasks"}
+					title={subCount ? `${subCount} subtask${subCount === 1 ? "" : "s"}` : "Add subtasks"}
 				>
-					{subCount ? `${subDone}/${subCount}` : "+"}
+					{badge}
 				</button>
 			</div>
 			{open && (
-				<ul className="sublist">
-					{subList.map(s => (
-						<li key={s.id} className={done(s) ? "task sub done" : "task sub"}>
-							<div className="taskline">
-								<Check done={done(s)} onClick={() => toggle(s)} label={`Mark ${s.name} done`} />
-								<button className="tname" onClick={() => void openPage(s.page, { mode: "side_peek" })}>
-									{s.name}
-								</button>
-								{s.due && <span className="due">{short(s.due.start)}</span>}
-							</div>
-						</li>
-					))}
-					<li>
-						<AddInline
-							small
-							label="Add subtask"
-							onAdd={async name => {
-								const result = await addTask({ ...childDefaults, name, parentId: task.id })
-								if (result.status === "error") {
-									flash(`Couldn't add: ${result.error.message}`)
-									return false
-								}
-								return true
-							}}
-						/>
-					</li>
-				</ul>
+				<SubList
+					task={task}
+					done={done}
+					toggle={toggle}
+					flash={flash}
+					childDefaults={childDefaults}
+					onCount={setSeen}
+				/>
 			)}
 		</li>
+	)
+}
+
+function SubList({
+	task,
+	done,
+	toggle,
+	flash,
+	childDefaults,
+	onCount,
+}: Omit<RowProps, "extra"> & { onCount: (c: { done: number; total: number }) => void }) {
+	const subList = useSubtasksOf(task.id)
+	const doneCount = subList.filter(done).length
+	useEffect(() => {
+		if (task.subIds.length === 0 || subList.length > 0) onCount({ done: doneCount, total: subList.length })
+	}, [doneCount, subList.length, task.subIds.length, onCount])
+	return (
+		<ul className="sublist">
+			{subList.map(s => (
+				<li key={s.id} className={done(s) ? "task sub done" : "task sub"}>
+					<div className="taskline">
+						<Check done={done(s)} onClick={() => toggle(s)} label={`Mark ${s.name} done`} />
+						<button className="tname" onClick={() => void openPage(s.page, { mode: "side_peek" })}>
+							{s.name}
+						</button>
+						{s.due && <span className="due">{short(s.due.start)}</span>}
+					</div>
+				</li>
+			))}
+			<li>
+				<AddInline
+					small
+					label="Add subtask"
+					onAdd={async name => {
+						const result = await addTask({ ...childDefaults, name, parentId: task.id })
+						if (result.status === "error") {
+							flash(`Couldn't add: ${result.error.message}`)
+							return false
+						}
+						return true
+					}}
+				/>
+			</li>
+		</ul>
 	)
 }
 

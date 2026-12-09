@@ -1,6 +1,6 @@
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
 import { openPage } from "@notionhq/custom-blocks/navigation"
-import { useQuerySubscription } from "@notionhq/custom-blocks/react"
+import { useCachedQuery } from "../../../shared/cache"
 import { useMemo, useState } from "react"
 import { isoDay, numberOf, optionOf, pageKey, plural, short, textOf, today, tone, writeNumber } from "../../../shared/lib"
 import { Chevron, Progress, TaskRow, addTask, byDue, tasksSource, toTask, useDoneToggle, useFlash, type Task } from "../../../shared/tasks"
@@ -19,14 +19,28 @@ type Goal = {
 }
 
 // Milestones: top-level tasks linked to a goal. Subtasks load under each one.
-const milestoneQuery = tasksSource.createQuery({
+// Two small queries instead of every milestone ever: this year's dated ones,
+// plus undated ones (Notion queries can't do "or").
+const milestonesIn = (year: number) =>
+	tasksSource.createQuery({
+		filter: {
+			and: [
+				{ key: "goal", relation: { isNotEmpty: true } },
+				{ key: "parent", relation: { isEmpty: true } },
+				{ key: "due", date: { onOrAfter: `${year}-01-01` } },
+				{ key: "due", date: { onOrBefore: `${year}-12-31` } },
+			],
+		},
+		sorts: [{ key: "due", direction: "ascending" }],
+	})
+const undatedQuery = tasksSource.createQuery({
 	filter: {
 		and: [
 			{ key: "goal", relation: { isNotEmpty: true } },
 			{ key: "parent", relation: { isEmpty: true } },
+			{ key: "due", date: { isEmpty: true } },
 		],
 	},
-	sorts: [{ key: "due", direction: "ascending" }],
 })
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -45,8 +59,10 @@ export function App() {
 		() => goalsSource.createQuery({ filter: { key: "year", select: { equals: String(year) } } }),
 		[year],
 	)
-	const goalResult = useQuerySubscription(goalQuery, { limit: 50 })
-	const taskResult = useQuerySubscription(milestoneQuery, { limit: 999 })
+	const goalResult = useCachedQuery(goalsSource, goalQuery, `goals-${year}`, { limit: 50 })
+	const milestoneQuery = useMemo(() => milestonesIn(year), [year])
+	const taskResult = useCachedQuery(tasksSource, milestoneQuery, `milestones-${year}`, { limit: 400 })
+	const undatedResult = useCachedQuery(tasksSource, undatedQuery, "milestones-undated", { limit: 100 })
 	const { flash, toastView } = useFlash()
 	const { doneOf, toggle } = useDoneToggle(flash)
 
@@ -76,9 +92,9 @@ export function App() {
 		[taskResult.items, goals, year],
 	)
 	const undated = useMemo(
-		() => taskResult.items.map(toTask).filter(t => !t.due && t.goalIds.some(id => goalById.has(id))),
+		() => undatedResult.items.map(toTask).filter(t => !t.due && t.goalIds.some(id => goalById.has(id))),
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[taskResult.items, goals],
+		[undatedResult.items, goals],
 	)
 
 	const doneAll = milestones.filter(doneOf).length

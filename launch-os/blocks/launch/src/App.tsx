@@ -1,5 +1,6 @@
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
-import { useContainingPage, usePage, useQuerySubscription } from "@notionhq/custom-blocks/react"
+import { useContainingPage, usePage } from "@notionhq/custom-blocks/react"
+import { useCachedQuery } from "../../../shared/cache"
 import { useMemo, useState } from "react"
 import {
 	LANE_COLOR,
@@ -68,7 +69,7 @@ function Launch({ projectId }: { projectId: string }) {
 			}),
 		[projectId],
 	)
-	const result = useQuerySubscription(query, { limit: 500 })
+	const result = useCachedQuery(tasksSource, query, `tasks-${projectId}`, { limit: 200 })
 	const tasks = useMemo(() => result.items.map(toTask), [result.items])
 	const { flash, toastView } = useFlash()
 	const { doneOf, toggle } = useDoneToggle(flash)

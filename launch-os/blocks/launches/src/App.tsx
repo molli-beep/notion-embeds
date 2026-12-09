@@ -1,6 +1,6 @@
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
 import { openPage } from "@notionhq/custom-blocks/navigation"
-import { useQuerySubscription } from "@notionhq/custom-blocks/react"
+import { useCachedQuery } from "../../../shared/cache"
 import { useMemo, useState } from "react"
 import { DAY, LANE_COLOR, LANES, isDone, nameOf, pageKey, short, spanOf, textOf, today, tone } from "../../../shared/lib"
 import { Chevron, byDue, tasksSource, toTask } from "../../../shared/tasks"
@@ -50,8 +50,8 @@ const COLORS = {
 }
 
 export function App() {
-	const result = useQuerySubscription(launchQuery, { limit: 200 })
-	const taskResult = useQuerySubscription(laneTasks, { limit: 999 })
+	const result = useCachedQuery(projects, launchQuery, "launches", { limit: 100 })
+	const taskResult = useCachedQuery(tasksSource, laneTasks, "lane-tasks", { limit: 300 })
 	const now = today()
 	// In December the coming year is the one to plan.
 	const [year, setYear] = useState(now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear())
