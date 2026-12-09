@@ -1,0 +1,28 @@
+{
+  "name": "launch-os",
+  "private": true,
+  "type": "module",
+  "description": "Notion custom blocks for launches, goals and marketing in Virtually Molli OS",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "ntn workers customblocks dev",
+    "deploy": "ntn workers deploy",
+    "build": "for b in launch launches goals marketing; do (cd blocks/$b && vite build) || exit 1; done",
+    "typecheck": "for b in launch launches goals marketing; do tsc --noEmit -p blocks/$b || exit 1; done",
+    "preview": "vite --config preview/vite.config.ts"
+  },
+  "dependencies": {
+    "@notionhq/client": "^5.0.0",
+    "@notionhq/workers": "^0.9.14"
+  },
+  "devDependencies": {
+    "@notionhq/custom-blocks": "^0.10.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0"
+  }
+}
