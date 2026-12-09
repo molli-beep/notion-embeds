@@ -16,6 +16,7 @@ export const SETTINGS = {
 	// Font. Any Google Font works: put its name here, exactly as Google
 	// Fonts spells it. "style" is the backup if the font can't load.
 	// "weights" must be ones the font has on Google Fonts.
+	// Easy-to-read picks: Figtree (sans serif), Literata (serif).
 	font: { name: "Figtree", style: "sans-serif" as "sans-serif" | "serif", weights: "400;500;600;700" },
 
 	// Which meetings to show.

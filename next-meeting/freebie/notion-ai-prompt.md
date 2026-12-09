@@ -11,7 +11,7 @@ I'd like you to build a custom block for me called "Next meeting". It shows the 
 Before you build anything, ask me these questions one at a time and wait for each answer:
 
 1. What colors do you want? I need one main color for the card (a hex code like #9B5B5C, or describe it and suggest a hex). Optionally, a text color for the "after that" list under the card.
-2. Do you want a serif or sans serif font, or is there a specific Google Font you'd like? If I name a font, check which weights it has on Google Fonts and set SETTINGS.font.weights to ones it actually has.
+2. Do you want a serif or sans serif font, or is there a specific Google Font you'd like? For serif, use Literata (style "serif"). For sans serif, keep Figtree. If I name a font, check which weights it has on Google Fonts and set SETTINGS.font.weights to ones it actually has.
 3. Which database should the block use? If I already have one, find it and tell me which of its properties you'll use for the meeting title, the date and time, the join link, the attendees (a text property with emails or names) and the agenda. If a property is missing, offer to add it. If I don't have one, create a database called "Meetings" on this page with these properties: Meeting (title), When (date, with time), Join link (URL), Attendees (text), Agenda (text).
 4. Should the block show every meeting, or filter by who's invited? The options are:
    - Every meeting in the database (SETTINGS.filter.mode = "all")
@@ -87,6 +87,7 @@ export const SETTINGS = {
 	// Font. Any Google Font works: put its name here, exactly as Google
 	// Fonts spells it. "style" is the backup if the font can't load.
 	// "weights" must be ones the font has on Google Fonts.
+	// Easy-to-read picks: Figtree (sans serif), Literata (serif).
 	font: { name: "Figtree", style: "sans-serif" as "sans-serif" | "serif", weights: "400;500;600;700" },
 
 	// Which meetings to show.
