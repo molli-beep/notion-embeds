@@ -4,6 +4,13 @@ Copy everything below the line into Notion AI (in a chat, on the page where you 
 
 You'll need Notion Business or Enterprise, with Workers turned on, and permission to create Workers. Because the code is already written, Notion AI only has to fill in your answers, so it barely touches your AI credits.
 
+Two prompts will pop up along the way, and both are expected:
+
+- **"Allow the agent to use the internet?"** in the AI chat. Notion AI needs this to build the block. Pick Allow.
+- **"Allow Next meeting to..."** on the block itself, once it's on your page. Click **Review access**, then **Allow**. It asks to read your Meetings database and to load the font from Google Fonts.
+
+The build takes a few minutes. You can leave the chat open and come back.
+
 ---
 
 I'd like you to build a custom block for me called "Next meeting". It shows the next meeting from a meetings database as a solid color card (date, title, time, a Join call button and an agenda toggle), with a short list of what's coming up after it. The full source code is below. Please use it exactly as written and only change the SETTINGS section at the top of App.tsx, the database property names in index.ts, and the grants, based on my answers.
