@@ -30,7 +30,7 @@
     var c = C.fromParams(new URLSearchParams());
     var mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (C.ZONES.some(function (z) { return z.v === mine; })) c.tz = mine;
-    return c;
+    return migrate(c);
   }
   function saveCfg() {
     var copy = Object.assign({}, cfg); delete copy.k; delete copy.demo; delete copy.g; delete copy.gEmail;
@@ -245,6 +245,7 @@
   var seenAuth = {};
   function handleAuth(d) {
     if (!d || d.type !== 'gcal-widget-auth') return;
+    if (!cfg) return; // still at the access gate: start() picks it up from localStorage
     if (d.id) { if (seenAuth[d.id]) return; seenAuth[d.id] = 1; }
     try { localStorage.removeItem(AUTH_KEY); } catch (_) {}
     if (d.error) { renderGoogle(); $('google-box').appendChild(el('p', { class: 'err' }, ["Google sign-in didn't finish. Try again, and tick the box that lets the widget see your calendar."])); return; }
@@ -272,103 +273,6 @@
   });
   try { new BroadcastChannel('gcal-widget-auth').onmessage = function (e) { handleAuth(e.data); }; } catch (_) {}
   window.addEventListener('storage', function (e) { if (e.key === AUTH_KEY && e.newValue) pendingAuth(); });
-
-  // Rebuilding a list must never move the page: hold its height and the scroll position while it redraws.
-  function renderGoogle() {
-    var y = window.scrollY, box = $('google-box');
-    box.style.minHeight = box.offsetHeight + 'px';
-    renderGoogleNow();
-    box.style.minHeight = '';
-    if (window.scrollY !== y) window.scrollTo(0, y);
-  }
-  function renderGoogleNow() {
-    var box = $('google-box');
-    box.innerHTML = '';
-    if (!googleOn) {
-      box.appendChild(el('p', { class: 'help' }, ['Google sign-in isn\'t switched on for this widget yet. Add calendars with a public or secret iCal link below.']));
-      return;
-    }
-    cfg.gs.forEach(function (g, i) {
-      var cals = googleCals[i];
-      var acct = el('div', { class: 'gacct' });
-      var dis = el('button', { type: 'button' }, ['Disconnect']);
-      dis.addEventListener('click', function () { disconnectGoogle(i, dis); });
-      acct.appendChild(el('div', { class: 'gstatus' }, [
-        el('span', { class: 'ok', 'aria-hidden': 'true' }),
-        el('span', null, [cfg.gEmails[i] || 'Google account ' + (i + 1)]),
-        dis
-      ]));
-      var list = el('ul', { class: 'cal-list' });
-      if (!cals) list.appendChild(el('li', { class: 'help' }, ['Loading your calendars…']));
-      (cals || []).forEach(function (gc) {
-        var sel = cfg.google.filter(function (x) { return x.a === i && x.id === gc.id; })[0];
-        var id = 'gc-' + i + '-' + btoa(unescape(encodeURIComponent(gc.id))).replace(/[^a-z0-9]/gi, '');
-        list.appendChild(el('li', { class: 'cal' }, [
-          el('input', { type: 'checkbox', id: id, checked: !!sel, onchange: function (e) {
-            if (e.target.checked) cfg.google.push({ id: gc.id, name: gc.name, color: nextColor(), a: i });
-            else cfg.google = cfg.google.filter(function (x) { return !(x.a === i && x.id === gc.id); });
-            changed(); renderGoogle();
-            var again = $(id); if (again) again.focus({ preventScroll: true });
-          } }),
-          el('label', { class: 'name', for: id }, [gc.name + (gc.primary ? ' (main)' : '')]),
-          sel ? el('input', { type: 'color', class: 'color', value: sel.color, title: 'Change color', 'aria-label': 'Change color for ' + gc.name, onchange: function (e) { sel.color = e.target.value; changed(); renderGoogle(); } }) : null
-        ]));
-      });
-      acct.appendChild(list);
-      box.appendChild(acct);
-    });
-    box.appendChild(el('button', { class: cfg.gs.length ? 'key key--sm gadd' : 'key key--butter gadd', type: 'button', onclick: connectGoogle },
-      [cfg.gs.length ? 'Add another Google account' : 'Connect Google Calendar']));
-    box.appendChild(el('p', { class: 'help small' }, [cfg.gs.length
-      ? 'Disconnecting an account turns off its events in every embed made with it.'
-      : 'Read-only. The widget can see your events but can never change them.']));
-  }
-
-  function loadGoogleCals(i, pickMain) {
-    googleCals[i] = null;
-    renderGoogle();
-    var g = cfg.gs[i];
-    api('api/google/calendars?' + new URLSearchParams({ k: token, g: g })).then(function (j) {
-      var at = cfg.gs.indexOf(g);
-      if (at < 0) return;
-      googleCals[at] = j.calendars;
-      if (j.email) cfg.gEmails[at] = j.email;
-      if (pickMain) {
-        var p = j.calendars.filter(function (c) { return c.primary; })[0];
-        if (p && !cfg.google.some(function (x) { return x.a === at && x.id === p.id; })) cfg.google.push({ id: p.id, name: p.name, color: nextColor(), a: at });
-      }
-      changed(); renderGoogle();
-    }).catch(function (err) {
-      var at = cfg.gs.indexOf(g);
-      if (at >= 0) dropAccount(at);
-      changed(); renderGoogle();
-      $('google-box').appendChild(el('p', { class: 'err' }, [err.message]));
-    });
-  }
-  function loadAllGoogle() {
-    if (!googleOn) return renderGoogle();
-    if (!cfg.gs.length) return renderGoogle();
-    cfg.gs.forEach(function (_, i) { loadGoogleCals(i, false); });
-  }
-
-  function connectGoogle() {
-    var w = 520, h = 640;
-    var pop = window.open('auth/google?k=' + encodeURIComponent(token), 'gcal-auth', 'width=' + w + ',height=' + h + ',left=' + (screen.width - w) / 2 + ',top=' + (screen.height - h) / 2);
-    if (!pop) location.href = 'auth/google?k=' + encodeURIComponent(token);
-  }
-  window.addEventListener('message', function (e) {
-    if (e.origin !== location.origin || !e.data || e.data.type !== 'gcal-widget-auth') return;
-    if (e.data.error) { renderGoogle(); $('google-box').appendChild(el('p', { class: 'err' }, ["Google sign-in didn't finish. Try again, and tick the box that lets the widget see your calendar."])); return; }
-    var email = e.data.email || '';
-    var same = email ? cfg.gEmails.indexOf(email) : -1;
-    if (same >= 0) {
-      // Signed in to an account that's already here: swap in the fresh connection, keep its calendars.
-      cfg.gs[same] = e.data.grant;
-      return loadGoogleCals(same, false);
-    }
-    cfg.gs.push(e.data.grant); cfg.gEmails.push(email);
-    loadGoogleCals(cfg.gs.length - 1, true);
-  });
 
   // Rebuilding a list must never move the page: hold its height and the scroll position while it redraws.
   function renderIcs() {
