@@ -109,17 +109,28 @@ async function fetchIcsText(icsUrl, ctx) {
 }
 
 function callbackPage(origin, payload) {
-  // Hands the sealed grant back to the builder window that opened the popup.
+  if (payload.error) console.error('[gcal] sign-in callback error:', payload.error);
+  // Hands the sealed grant back to the builder. Google's sign-in pages often cut window.opener,
+  // so it also goes out on a BroadcastChannel and through localStorage (same origin as the builder).
+  // If this page isn't a popup (pop-ups blocked), it sends the person back to the builder instead.
   const data = JSON.stringify(payload).replace(/</g, '\\u003c');
   const html = `<!doctype html><meta charset="utf-8"><title>Connecting…</title>
 <body style="font-family:Figtree,system-ui,sans-serif;color:#2a2a2a;padding:32px">
 <p id="m">Connecting your Google Calendar…</p>
 <script>
-  var d = ${data};
-  try { if (window.opener) { window.opener.postMessage(Object.assign({ type: 'gcal-widget-auth' }, d), ${JSON.stringify(origin)}); window.close(); } } catch (e) {}
+  var d = Object.assign({ type: 'gcal-widget-auth', id: Math.random().toString(36).slice(2), at: Date.now() }, ${data});
+  try { if (window.opener) window.opener.postMessage(d, ${JSON.stringify(origin)}); } catch (e) {}
+  try { new BroadcastChannel('gcal-widget-auth').postMessage(d); } catch (e) {}
+  try { localStorage.setItem('gcw-auth-result', JSON.stringify(d)); } catch (e) {}
+  // A pop-up closes itself. If this is a full tab (pop-ups blocked), close() does nothing, so go back to the builder.
+  setTimeout(function () { try { window.close(); } catch (e) {} }, 300);
   setTimeout(function () {
-    document.getElementById('m').textContent = d.error ? 'Google sign-in didn\\'t finish. Close this tab and try again.' : 'Connected. You can close this tab and go back to the builder.';
-  }, 400);
+    if (window.opener || window.name === 'gcal-auth') {
+      document.getElementById('m').textContent = d.error ? 'Google sign-in didn\\'t finish. Close this tab and try again.' : 'Connected. You can close this tab and go back to the builder.';
+    } else {
+      location.replace(${JSON.stringify(origin)} + '/tools/notion-google-calendar/');
+    }
+  }, 900);
 </script>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
