@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gcal-notion-widget",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/tools/notion-google-calendar", "/tools/notion-google-calendar/api/*", "/tools/notion-google-calendar/auth/*"]
+  },
+  "observability": { "enabled": true },
+  // The shop answers "is this person signed in, and do they own the widget?" (see entitlement() in src/worker.js).
+  "services": [{ "binding": "SHOP", "service": "shortcut-shop-cf" }]
+  // Live at shop.virtuallymolli.com/tools/notion-google-calendar/ once that zone is on Cloudflare:
+  // add the route "shop.virtuallymolli.com/tools/notion-google-calendar*" to this Worker.
+  // Secrets (set with `wrangler secret put NAME`):
+  //   ACCESS_CODE           old access code; fallback until shop sign-in is live, then delete it
+  //   INTERNAL_SECRET       same value as on shortcut-shop-cf; proves calls to the shop come from this Worker
+  //   APP_SECRET            long random string; signs access tokens and encrypts Google grants
+  //   GOOGLE_CLIENT_ID      from Google Cloud Console (OAuth client, Web application); can be a plain variable
+  //   GOOGLE_CLIENT_SECRET
+}

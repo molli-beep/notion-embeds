@@ -1,0 +1,16 @@
+{
+  "name": "gcal-notion-widget",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ical.js": "^2.2.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}
